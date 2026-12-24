@@ -16,12 +16,10 @@ import {
   type StageTelemetry,
 } from "@/components/stage/CinemaStage";
 import { ActsOneTwo, choreographActsOneTwo } from "@/components/stage/ActsOneTwo";
-import {
-  ActsThreeFour,
-  choreographActsThreeFour,
-} from "@/components/stage/ActsThreeFour";
+import { ActThree, choreographActThree } from "@/components/stage/ActThree";
+import { ActFour, choreographActFour } from "@/components/stage/ActFour";
 
-const AUTOPLAY_PX_PER_SECOND = 96;
+const AUTOPLAY_PX_PER_SECOND = 110;
 
 export function Experience() {
   const [showPreloader, setShowPreloader] = useState(true);
@@ -30,6 +28,7 @@ export function Experience() {
   const [actIndex, setActIndex] = useState(0);
   const [sceneNumber, setSceneNumber] = useState(SCENES[0].number);
   const [isLightPolarity, setIsLightPolarity] = useState(false);
+  const [isIntertitle, setIsIntertitle] = useState(false);
   const [isEpilogueActive, setIsEpilogueActive] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
@@ -95,7 +94,8 @@ export function Experience() {
     setActIndex(t.actIndex);
     setSceneNumber(t.scene.number);
     setIsLightPolarity(t.isLightPolarity);
-    setIsEpilogueActive(t.scene.id === "scene-11");
+    setIsIntertitle(t.isIntertitle);
+    setIsEpilogueActive(t.scene.id === "scene-11" && !t.isIntertitle);
   }, []);
 
   const handleRestart = useCallback(() => {
@@ -185,12 +185,12 @@ export function Experience() {
   }, [isAutoPlaying, stopAutoPlay]);
 
   const choreographers = useMemo(
-    () => [choreographActsOneTwo, choreographActsThreeFour],
+    () => [choreographActsOneTwo, choreographActThree, choreographActFour],
     []
   );
 
   return (
-    <main className="relative min-h-screen w-full bg-[#050505]">
+    <main className="relative min-h-screen w-full bg-black">
       <CinemaStage
         isEntered={isEntered}
         atmosphereRef={atmosphereRef}
@@ -201,7 +201,8 @@ export function Experience() {
         choreographers={choreographers}
       >
         <ActsOneTwo />
-        <ActsThreeFour isEpilogueActive={isEpilogueActive} />
+        <ActThree />
+        <ActFour isEpilogueActive={isEpilogueActive} />
       </CinemaStage>
 
       {/* Multi-act atmospheric particles — always active */}
@@ -215,6 +216,7 @@ export function Experience() {
         visible={isEntered}
         actIndex={actIndex}
         sceneNumber={sceneNumber}
+        isIntertitle={isIntertitle}
         isLightPolarity={isLightPolarity}
         isMuted={isMuted}
         isAutoPlaying={isAutoPlaying}

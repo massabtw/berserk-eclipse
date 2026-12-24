@@ -1,8 +1,9 @@
 export type FramingMode =
   | "widescreen"
   | "vertical-pan"
-  | "monolith"
-  | "polarity-white";
+  | "serigraphy"
+  | "polarity-white"
+  | "letterbox";
 
 export type AtmosphereMode =
   | "embers-gold"
@@ -33,13 +34,9 @@ export interface SceneDefinition {
   src: string;
   alt: string;
   mode: FramingMode;
-  panDirection?: "up" | "down";
-  align?: "left" | "right" | "center";
-  objectPosition?: string;
   kicker?: string;
   title?: string;
   epigraph?: string;
-  epigraphTone?: "ink" | "sacrifice" | "dark";
   scrollStart: number;
   scrollEnd: number;
   atmosphere: AtmosphereMode;
@@ -49,9 +46,11 @@ export interface SceneDefinition {
 }
 
 /**
- * 4 orchestral movements mapped to scroll ranges.
- * startOffset values come from ffmpeg silencedetect + volumedetect analysis
- * so every act enters with immediate sonic presence.
+ * 4 orchestral movements synced to exact emotional rupture cues across 3600vh:
+ * - Act I starts at 0.000 (Bonfire)
+ * - Act II starts at 0.274 ("EU SACRIFICO." silence intertitle)
+ * - Act III starts at 0.600 (Diagonal blade slash)
+ * - Act IV starts at 0.894 (Pure #FFFFFF Hill of Swords cut)
  */
 export const ACTS: ActDefinition[] = [
   {
@@ -65,7 +64,7 @@ export const ACTS: ActDefinition[] = [
     startOffset: 0.6,
     volume: 0.78,
     scrollStart: 0.0,
-    scrollEnd: 0.275,
+    scrollEnd: 0.274,
   },
   {
     index: 1,
@@ -77,8 +76,8 @@ export const ACTS: ActDefinition[] = [
     composer: "Shiro Sagisu",
     startOffset: 0.5,
     volume: 0.9,
-    scrollStart: 0.275,
-    scrollEnd: 0.545,
+    scrollStart: 0.274,
+    scrollEnd: 0.6,
   },
   {
     index: 2,
@@ -90,8 +89,8 @@ export const ACTS: ActDefinition[] = [
     composer: "Shiro Sagisu",
     startOffset: 0.0,
     volume: 0.44,
-    scrollStart: 0.545,
-    scrollEnd: 0.815,
+    scrollStart: 0.6,
+    scrollEnd: 0.894,
   },
   {
     index: 3,
@@ -103,7 +102,7 @@ export const ACTS: ActDefinition[] = [
     composer: "Susumu Hirasawa",
     startOffset: 0.8,
     volume: 0.88,
-    scrollStart: 0.815,
+    scrollStart: 0.894,
     scrollEnd: 1.0,
   },
 ];
@@ -119,9 +118,8 @@ export const SCENES: SceneDefinition[] = [
     kicker: "ATO I // O SONHO",
     title: "O SONHO",
     epigraph: "Cada faísca carrega uma promessa que a noite vai cobrar.",
-    epigraphTone: "ink",
     scrollStart: 0.0,
-    scrollEnd: 0.095,
+    scrollEnd: 0.088,
     atmosphere: "embers-gold",
     atmosphereIntensity: 1.0,
     grainOpacity: 0.075,
@@ -133,11 +131,9 @@ export const SCENES: SceneDefinition[] = [
     src: "/media/02-castle.jpg",
     alt: "Griffith jovem sobre uma pilha de corpos olhando para o castelo no abismo negro",
     mode: "vertical-pan",
-    panDirection: "up",
     epigraph: "Quantos degraus de ossos sustentam um reino?",
-    epigraphTone: "ink",
-    scrollStart: 0.085,
-    scrollEnd: 0.185,
+    scrollStart: 0.092,
+    scrollEnd: 0.184,
     atmosphere: "embers-gold",
     atmosphereIntensity: 0.55,
     grainOpacity: 0.075,
@@ -149,13 +145,11 @@ export const SCENES: SceneDefinition[] = [
     src: "/media/03-snow-duel.jpg",
     alt: "Duelo final na neve entre Griffith e Guts com o clarão da lâmina",
     mode: "widescreen",
-    objectPosition: "50% 72%",
     epigraph: "Ninguém pertence ao sonho de outro homem.",
-    epigraphTone: "ink",
-    scrollStart: 0.175,
-    scrollEnd: 0.275,
+    scrollStart: 0.188,
+    scrollEnd: 0.27,
     atmosphere: "snow-dark",
-    atmosphereIntensity: 1.0,
+    atmosphereIntensity: 1.05,
     grainOpacity: 0.07,
   },
   {
@@ -167,10 +161,10 @@ export const SCENES: SceneDefinition[] = [
     mode: "widescreen",
     kicker: "ATO II // O ECLIPSE",
     title: "O ECLIPSE",
-    scrollStart: 0.27,
-    scrollEnd: 0.365,
+    scrollStart: 0.326,
+    scrollEnd: 0.412,
     atmosphere: "crimson-ash",
-    atmosphereIntensity: 1.25,
+    atmosphereIntensity: 1.35,
     grainOpacity: 0.17,
   },
   {
@@ -180,11 +174,8 @@ export const SCENES: SceneDefinition[] = [
     src: "/media/05-femto.jpg",
     alt: "Femto emergindo sob os dedos gigantes da Mão de Deus e o Sol Negro",
     mode: "vertical-pan",
-    panDirection: "down",
-    epigraph: "Eu sacrifico.",
-    epigraphTone: "sacrifice",
-    scrollStart: 0.355,
-    scrollEnd: 0.455,
+    scrollStart: 0.416,
+    scrollEnd: 0.506,
     atmosphere: "crimson-ash",
     atmosphereIntensity: 1.15,
     grainOpacity: 0.11,
@@ -196,11 +187,10 @@ export const SCENES: SceneDefinition[] = [
     src: "/media/06-guts-eclipse.jpg",
     alt: "Guts mutilado cercado pelos Apóstolos sob a sombra da Mão de Deus",
     mode: "vertical-pan",
-    panDirection: "down",
-    scrollStart: 0.445,
-    scrollEnd: 0.545,
+    scrollStart: 0.51,
+    scrollEnd: 0.598,
     atmosphere: "crimson-ash",
-    atmosphereIntensity: 1.35,
+    atmosphereIntensity: 1.4,
     grainOpacity: 0.12,
   },
   {
@@ -208,19 +198,17 @@ export const SCENES: SceneDefinition[] = [
     number: "07",
     actIndex: 2,
     src: "/media/07-black-swordsman.jpg",
-    alt: "O Espadachim Negro apoiado na Dragonslayer em gravura de nanquim",
-    mode: "monolith",
-    align: "left",
+    alt: "O Espadachim Negro apoiado na Dragonslayer em serigrafia carmesim",
+    mode: "serigraphy",
     kicker: "ATO III // A FÚRIA",
     title: "O ESPADACHIM NEGRO",
     epigraph:
       "Ódio é o lugar onde vão os homens que não conseguem encarar a própria tristeza.",
-    epigraphTone: "ink",
-    scrollStart: 0.54,
-    scrollEnd: 0.635,
+    scrollStart: 0.638,
+    scrollEnd: 0.722,
     atmosphere: "rage-sparks",
-    atmosphereIntensity: 0.75,
-    grainOpacity: 0.08,
+    atmosphereIntensity: 0.85,
+    grainOpacity: 0.085,
   },
   {
     id: "scene-08",
@@ -229,11 +217,10 @@ export const SCENES: SceneDefinition[] = [
     src: "/media/08-giant-brand.jpg",
     alt: "Guts de costas sobre as ruínas encarando a Marca do Sacrifício gigante em chamas",
     mode: "vertical-pan",
-    panDirection: "down",
-    scrollStart: 0.625,
-    scrollEnd: 0.725,
+    scrollStart: 0.726,
+    scrollEnd: 0.81,
     atmosphere: "crimson-ash",
-    atmosphereIntensity: 1.2,
+    atmosphereIntensity: 1.25,
     grainOpacity: 0.09,
   },
   {
@@ -241,16 +228,14 @@ export const SCENES: SceneDefinition[] = [
     number: "09",
     actIndex: 2,
     src: "/media/09-berserker-armor.jpg",
-    alt: "Guts agachado trajando a Armadura Berserker em nanquim denso",
-    mode: "monolith",
-    align: "right",
+    alt: "Guts agachado trajando a Armadura Berserker em serigrafia vermelho-fúria",
+    mode: "serigraphy",
     epigraph: "Para vencer monstros, ele vestiu a própria condenação.",
-    epigraphTone: "ink",
-    scrollStart: 0.715,
-    scrollEnd: 0.815,
+    scrollStart: 0.814,
+    scrollEnd: 0.892,
     atmosphere: "rage-sparks",
-    atmosphereIntensity: 1.8,
-    grainOpacity: 0.1,
+    atmosphereIntensity: 1.9,
+    grainOpacity: 0.105,
   },
   {
     id: "scene-10",
@@ -261,12 +246,11 @@ export const SCENES: SceneDefinition[] = [
     mode: "polarity-white",
     kicker: "ATO IV // O LUTADOR",
     title: "A COLINA DAS ESPADAS",
-    epigraphTone: "dark",
-    scrollStart: 0.81,
-    scrollEnd: 0.91,
+    scrollStart: 0.894,
+    scrollEnd: 0.946,
     atmosphere: "snow-light",
     atmosphereIntensity: 1.0,
-    grainOpacity: 0.045,
+    grainOpacity: 0.04,
     isLightPolarity: true,
   },
   {
@@ -275,13 +259,11 @@ export const SCENES: SceneDefinition[] = [
     actIndex: 3,
     src: "/media/11-moon-epilogue.jpg",
     alt: "Guts deitado sobre o tronco olhando para a lua crescente no céu noturno",
-    mode: "monolith",
-    align: "left",
+    mode: "letterbox",
     kicker: "EPÍLOGO",
     title: "O LUTADOR",
     epigraph: "Ele sangra. Ele cai. E continua lutando.",
-    epigraphTone: "ink",
-    scrollStart: 0.9,
+    scrollStart: 0.95,
     scrollEnd: 1.0,
     atmosphere: "moon-dust",
     atmosphereIntensity: 0.85,
@@ -299,21 +281,16 @@ export function getActForProgress(progress: number): number {
 
 export function getSceneForProgress(progress: number): SceneDefinition {
   const p = Math.max(0, Math.min(1, progress));
-  // Prefer the scene whose center is closest, or last scene at the end
-  let best = SCENES[0];
-  let bestDist = Infinity;
   for (const s of SCENES) {
     if (p >= s.scrollStart && p <= s.scrollEnd) {
-      const center = (s.scrollStart + s.scrollEnd) / 2;
-      const dist = Math.abs(p - center);
-      if (dist < bestDist) {
-        bestDist = dist;
-        best = s;
-      }
+      return s;
     }
   }
-  if (bestDist === Infinity) {
-    return p >= 0.5 ? SCENES[SCENES.length - 1] : SCENES[0];
+  // During black breath gaps or intertitles, return the upcoming scene metadata cleanly
+  for (const s of SCENES) {
+    if (p < s.scrollStart) {
+      return s;
+    }
   }
-  return best;
+  return SCENES[SCENES.length - 1];
 }

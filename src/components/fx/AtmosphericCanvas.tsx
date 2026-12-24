@@ -151,35 +151,35 @@ export function AtmosphericCanvas({ atmosphereRef }: AtmosphericCanvasProps) {
           ctx.arc(p.x, p.y, p.size * 0.95, 0, Math.PI * 2);
           ctx.fill();
         } else if (mode === "crimson-ash") {
-          const a = p.alpha * (0.65 + 0.35 * Math.sin(elapsed * 2.6 + p.phase));
-          if (p.variant > 0.72) {
-            ctx.fillStyle = `rgba(199, 31, 31, ${a})`;
-          } else if (p.variant > 0.28) {
+          const a = p.alpha * (0.68 + 0.32 * Math.sin(elapsed * 2.6 + p.phase));
+          if (p.variant > 0.45) {
+            ctx.fillStyle = `rgba(200, 25, 25, ${a})`;
+          } else if (p.variant > 0.18) {
             ctx.fillStyle = `rgba(158, 18, 18, ${a * 0.95})`;
           } else {
-            ctx.fillStyle = `rgba(92, 9, 9, ${a * 0.85})`;
+            ctx.fillStyle = `rgba(110, 12, 12, ${a * 0.85})`;
           }
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size * 1.1, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, p.size * 1.15, 0, Math.PI * 2);
           ctx.fill();
         } else if (mode === "rage-sparks") {
           const a = p.alpha * Math.min(1, 0.72 + mult * 0.16);
           const streak = p.size * (2.6 + mult * 1.4);
           ctx.strokeStyle =
-            p.variant > 0.35
-              ? `rgba(158, 18, 18, ${a})`
-              : `rgba(234, 230, 223, ${a * 0.65})`;
+            p.variant > 0.25
+              ? `rgba(200, 25, 25, ${a})`
+              : `rgba(242, 239, 233, ${a * 0.7})`;
           ctx.lineWidth = Math.max(0.8, p.size * 0.65);
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(p.x - vx * 0.028, p.y + streak);
           ctx.stroke();
         } else if (isSlowSnow && mode === "snow-light") {
-          // Cold charcoal-slate flakes visible against #F0EDE6 snow backdrop
-          const a = p.alpha * 0.42;
-          ctx.fillStyle = `rgba(15, 15, 15, ${a})`;
+          // Cold charcoal-slate flakes visible against pure #FFFFFF snow backdrop
+          const a = p.alpha * 0.48;
+          ctx.fillStyle = `rgba(18, 18, 18, ${a})`;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size * 0.9, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, p.size * 0.95, 0, Math.PI * 2);
           ctx.fill();
         } else {
           // moon-dust: sparse silvery motes

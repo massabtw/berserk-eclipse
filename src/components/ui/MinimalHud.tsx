@@ -9,6 +9,7 @@ interface MinimalHudProps {
   visible: boolean;
   actIndex: number;
   sceneNumber: string;
+  isIntertitle: boolean;
   isLightPolarity: boolean;
   isMuted: boolean;
   isAutoPlaying: boolean;
@@ -21,6 +22,7 @@ export function MinimalHud({
   visible,
   actIndex,
   sceneNumber,
+  isIntertitle,
   isLightPolarity,
   isMuted,
   isAutoPlaying,
@@ -41,8 +43,12 @@ export function MinimalHud({
     <>
       {/* Top minimal chrome */}
       <header
-        className={`pointer-events-none fixed inset-x-0 top-0 z-40 flex items-start justify-between px-6 py-5 transition-opacity duration-700 md:px-10 md:py-6 ${
+        className={`pointer-events-none fixed inset-x-0 top-0 z-40 flex items-start justify-between px-6 py-5 transition-all duration-700 md:px-10 md:py-6 ${
           visible ? "opacity-100" : "opacity-0"
+        } ${
+          isLightPolarity
+            ? ""
+            : "bg-gradient-to-b from-black/55 via-black/20 to-transparent drop-shadow-[0_1px_10px_rgba(0,0,0,0.9)]"
         }`}
       >
         {/* Top-left: Act indicator + scene numeral */}
@@ -59,7 +65,9 @@ export function MinimalHud({
             </span>
           </div>
           <span
-            className={`pl-4 font-mono text-[9px] tracking-[0.26em] uppercase transition-colors duration-700 ${secondaryText}`}
+            className={`pl-4 font-mono text-[9px] tracking-[0.26em] uppercase transition-all duration-500 ${secondaryText} ${
+              isIntertitle ? "opacity-0" : "opacity-100"
+            }`}
           >
             PAINEL {sceneNumber} / {String(SCENES.length).padStart(2, "0")}
           </span>
