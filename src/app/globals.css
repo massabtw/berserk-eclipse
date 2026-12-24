@@ -1,26 +1,123 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-cinzel), Georgia, serif;
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --abyss: #050505;
+  --ink-light: #eae6df;
+  --steel: #7a7670;
+  --sacrifice: #9e1212;
+  --snow: #f0ede6;
+  --ink-dark: #0a0a0a;
+  --grain-opacity: 0.075;
+  --crimson-pulse: 0;
+}
+
+html,
+body {
+  background-color: var(--abyss);
+  color: var(--ink-light);
+  margin: 0;
+  padding: 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior-y: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
+/* Brand of Sacrifice SVG self-drawing and subtle crimson pulse */
+@keyframes brand-draw {
+  0% {
+    stroke-dashoffset: var(--path-len, 320);
+    opacity: 0.15;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes brand-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 6px rgba(158, 18, 18, 0.35));
+    opacity: 0.92;
+  }
+  50% {
+    filter: drop-shadow(0 0 22px rgba(158, 18, 18, 0.85))
+      drop-shadow(0 0 42px rgba(158, 18, 18, 0.4));
+    opacity: 1;
+  }
+}
+
+.brand-stroke {
+  stroke-dasharray: var(--path-len, 320);
+  stroke-dashoffset: var(--path-len, 320);
+  animation: brand-draw 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.brand-stroke-delay-1 {
+  animation-delay: 0.18s;
+}
+
+.brand-stroke-delay-2 {
+  animation-delay: 0.4s;
+}
+
+.brand-stroke-delay-3 {
+  animation-delay: 0.65s;
+}
+
+.brand-glow {
+  animation: brand-pulse 3.2s ease-in-out infinite 1.8s;
+}
+
+/* Crimson edge vignette breathing on Scene 06 — strictly no white flash */
+@keyframes crimson-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: calc(var(--crimson-pulse, 0) * 0.72);
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: calc(var(--crimson-pulse, 0) * 1.0);
+  }
+}
+
+.crimson-vignette-layer {
+  animation: crimson-breathe 2.6s ease-in-out infinite;
+}
+
+/* Soft horizontal feather mask for vertical manga pan columns */
+.vertical-pan-mask {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.55) 7%,
+    #000 15%,
+    #000 85%,
+    rgba(0, 0, 0, 0.55) 93%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.55) 7%,
+    #000 15%,
+    #000 85%,
+    rgba(0, 0, 0, 0.55) 93%,
+    transparent 100%
+  );
 }
