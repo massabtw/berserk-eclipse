@@ -1,3 +1,7 @@
+param(
+  [switch]$Force
+)
+
 $ErrorActionPreference = "Stop"
 
 # Refresh PATH in case tools were installed via winget in another session
@@ -21,17 +25,21 @@ if (-not $ffmpeg) {
 $ffmpegDir = Split-Path -Parent $ffmpeg
 
 $tracks = @(
-  @{ file = "01-lamour-impitoyable"; query = "Shiro Sagisu L'Amour Impitoyable Berserk OST" },
-  @{ file = "02-blood-and-guts";     query = "Shiro Sagisu Blood and Guts Berserk OST" },
-  @{ file = "03-my-brother";         query = "Shiro Sagisu My Brother Definitive Version Berserk OST" },
-  @{ file = "04-guts-theme";         query = "Susumu Hirasawa Guts Theme Berserk OST" }
+  @{ file = "01-lamour-impitoyable"; query = "Shiro Sagisu L'Amour Impitoyable Berserk OST"; reject = "(?i)(1\s*hour|10\s*hour|loop|slowed|reverb|8d|nightcore|cover|tutorial)" },
+  @{ file = "02-blood-and-guts";     query = "Shiro Sagisu Blood and Guts Berserk Golden Age Arc OST"; reject = "(?i)(1\s*hour|10\s*hour|loop|slowed|reverb|8d|nightcore|cover|tutorial|closing\s*credits|piano|acoustic|music\s*box)" },
+  @{ file = "03-my-brother";         query = "Shiro Sagisu My Brother Definitive Version Berserk OST"; reject = "(?i)(1\s*hour|10\s*hour|loop|slowed|reverb|8d|nightcore|cover|tutorial)" },
+  @{ file = "04-guts-theme";         query = "Susumu Hirasawa Guts Theme Berserk OST"; reject = "(?i)(1\s*hour|10\s*hour|loop|slowed|reverb|8d|nightcore|cover|tutorial)" }
 )
 
-$rejectPattern = "(?i)(1\s*hour|10\s*hour|loop|slowed|reverb|8d|nightcore|guitar\s*cover|piano\s*cover|tutorial)"
-
 foreach ($t in $tracks) {
+  $finalMp3 = Join-Path $audioDir "$($t.file).mp3"
+  if (-not $Force -and (Test-Path $finalMp3)) {
+    Write-Host "Skipping existing $($t.file).mp3 (use -Force to re-download)" -ForegroundColor DarkGray
+    continue
+  }
+
   Write-Host "Searching candidate for $($t.file) ..." -ForegroundColor Cyan
-  $searchLines = & $ytdlp --flat-playlist --no-warnings --print "%(id)s`t%(duration)s`t%(title)s" "ytsearch8:$($t.query)"
+  $searchLines = & $ytdlp --flat-playlist --no-warnings --print "%(id)s`t%(duration)s`t%(title)s" "ytsearch10:$($t.query)"
   if ($LASTEXITCODE -ne 0 -or -not $searchLines) {
     throw "Search failed for $($t.file)"
   }
@@ -54,7 +62,7 @@ foreach ($t in $tracks) {
       $fallback = @{ id = $id; dur = $dur; title = $title }
     }
 
-    if ($dur -ge 60 -and $dur -le 600 -and $title -notmatch $rejectPattern) {
+    if ($dur -ge 60 -and $dur -le 600 -and $title -notmatch $t.reject) {
       $selectedId = $id
       $selectedDuration = $dur
       $selectedTitle = $title

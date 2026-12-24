@@ -1,9 +1,7 @@
 export type AtmosphereMode =
   | "rain-fine"
-  | "feathers-soft"
-  | "ash-edges"
   | "embers-edges"
-  | "petals-subtle"
+  | "snow-fine"
   | "none";
 
 export interface ActDefinition {
@@ -34,8 +32,11 @@ export interface VideoSceneDefinition {
 }
 
 /**
- * 4 orchestral movements synced to exact emotional boundaries across 3400vh.
- * Audio volumes and startOffsets preserved from measured ffmpeg analysis.
+ * 4 orchestral movements calibrated from ffmpeg 5s loudness audits:
+ * - Act 01 (-17..-15 dB): startOffset 0.6s, volume 0.78
+ * - Act 02 (-14 dB heavy orchestral/choral entry at t=30s!): startOffset 30.0s, volume 0.58
+ * - Act 03 (-9 dB hot master): startOffset 0.0s, volume 0.44
+ * - Act 04 (-23 dB ethereal): startOffset 0.8s, volume 0.88
  */
 export const ACTS: ActDefinition[] = [
   {
@@ -47,7 +48,7 @@ export const ACTS: ActDefinition[] = [
     startOffset: 0.6,
     volume: 0.78,
     scrollStart: 0.0,
-    scrollEnd: 0.275,
+    scrollEnd: 0.215,
   },
   {
     index: 1,
@@ -55,10 +56,10 @@ export const ACTS: ActDefinition[] = [
     trackSrc: "/audio/02-blood-and-guts.mp3",
     trackTitle: "Blood and Guts",
     composer: "Shiro Sagisu",
-    startOffset: 0.5,
-    volume: 0.9,
-    scrollStart: 0.275,
-    scrollEnd: 0.518,
+    startOffset: 30.0,
+    volume: 0.58,
+    scrollStart: 0.215,
+    scrollEnd: 0.502,
   },
   {
     index: 2,
@@ -68,8 +69,8 @@ export const ACTS: ActDefinition[] = [
     composer: "Shiro Sagisu",
     startOffset: 0.0,
     volume: 0.44,
-    scrollStart: 0.518,
-    scrollEnd: 0.805,
+    scrollStart: 0.502,
+    scrollEnd: 0.802,
   },
   {
     index: 3,
@@ -79,14 +80,20 @@ export const ACTS: ActDefinition[] = [
     composer: "Susumu Hirasawa",
     startOffset: 0.8,
     volume: 0.88,
-    scrollStart: 0.805,
+    scrollStart: 0.802,
     scrollEnd: 1.0,
   },
 ];
 
+/**
+ * Guaranteed visible silence rupture between Act I & Act II (~6.5% of scroll):
+ * full opacity hold between 0.223 and 0.270 while Blood and Guts explodes.
+ */
 export const RUPTURE_SACRIFICE = {
-  start: 0.275,
-  end: 0.328,
+  start: 0.215,
+  holdStart: 0.223,
+  holdEnd: 0.27,
+  end: 0.279,
   text: "EU SACRIFICO.",
 };
 
@@ -98,7 +105,7 @@ export const VIDEO_SCENES: VideoSceneDefinition[] = [
     label: "Guts encapuzado sob a chuva",
     playbackRate: 0.85,
     scrollStart: 0.0,
-    scrollEnd: 0.095,
+    scrollEnd: 0.105,
     subtitle: "Houve um tempo em que carregar uma espada ainda parecia escolha.",
     atmosphere: "rain-fine",
     grainOpacity: 0.055,
@@ -108,112 +115,102 @@ export const VIDEO_SCENES: VideoSceneDefinition[] = [
     id: "scene-02",
     actIndex: 0,
     src: "/media/02-griffith-dream.mp4",
-    label: "Griffith sob céu claro com penas",
-    playbackRate: 0.58,
-    scrollStart: 0.098,
-    scrollEnd: 0.186,
+    label: "Griffith monocromático diante do Eclipse",
+    playbackRate: 0.78,
+    scrollStart: 0.108,
+    scrollEnd: 0.212,
     subtitle: "A pureza de um sonho esconde o preço que ele vai exigir.",
-    atmosphere: "feathers-soft",
-    grainOpacity: 0.045,
+    atmosphere: "none",
+    grainOpacity: 0.05,
   },
   {
     id: "scene-03",
-    actIndex: 0,
-    src: "/media/03-behelit-omen.mp4",
-    label: "Presságio do Behelit",
-    playbackRate: 0.62,
-    scrollStart: 0.189,
-    scrollEnd: 0.272,
+    actIndex: 1,
+    src: "/media/03-eclipse-wall.mp4",
+    label: "Guts diante do Sol Negro no Eclipse",
+    playbackRate: 0.85,
+    scrollStart: 0.28,
+    scrollEnd: 0.39,
+    subtitle: "Ele vendeu todos que o amavam por um par de asas.",
     atmosphere: "none",
-    grainOpacity: 0.06,
+    grainOpacity: 0.055,
+    entryStyle: "cut",
   },
   {
     id: "scene-04",
     actIndex: 1,
-    src: "/media/04-femto-eclipse.mp4",
-    label: "Femto diante do Eclipse",
-    playbackRate: 0.78,
-    scrollStart: 0.328,
-    scrollEnd: 0.422,
-    subtitle: "Ele vendeu todos que o amavam por um par de asas.",
-    atmosphere: "ash-edges",
-    grainOpacity: 0.07,
-    entryStyle: "cut",
+    src: "/media/04-beast-darkness.mp4",
+    label: "A Besta da Escuridão erguida no abismo vermelho",
+    playbackRate: 0.85,
+    scrollStart: 0.394,
+    scrollEnd: 0.498,
+    subtitle: "E deixou um único homem vivo para testemunhar.",
+    atmosphere: "none",
+    grainOpacity: 0.055,
   },
   {
     id: "scene-05",
-    actIndex: 1,
-    src: "/media/05-eclipse-blood.mp4",
-    label: "Guts banhado em sangue no Eclipse",
-    playbackRate: 0.8,
-    scrollStart: 0.425,
-    scrollEnd: 0.515,
-    subtitle: "E deixou um único homem vivo para testemunhar.",
+    actIndex: 2,
+    src: "/media/05-black-swordsman.mp4",
+    label: "O Espadachim Negro em nanquim puro",
+    playbackRate: 0.88,
+    scrollStart: 0.502,
+    scrollEnd: 0.6,
+    subtitle:
+      "Ódio é o lugar onde vão os homens que não conseguem encarar a própria tristeza.",
     atmosphere: "none",
-    grainOpacity: 0.065,
+    grainOpacity: 0.05,
+    entryStyle: "slash",
   },
   {
     id: "scene-06",
     actIndex: 2,
-    src: "/media/06-black-swordsman-rain.mp4",
-    label: "O Espadachim Negro na chuva",
-    playbackRate: 0.62,
-    scrollStart: 0.518,
-    scrollEnd: 0.61,
-    subtitle:
-      "Ódio é o lugar onde vão os homens que não conseguem encarar a própria tristeza.",
-    atmosphere: "rain-fine",
-    grainOpacity: 0.06,
-    entryStyle: "slash",
+    src: "/media/06-consumed-rage.mp4",
+    label: "Olho em brasa carmesim consumido pela fúria",
+    playbackRate: 0.85,
+    scrollStart: 0.604,
+    scrollEnd: 0.7,
+    subtitle: "Cada passo adiante custa mais um pedaço do que sobrou dele.",
+    atmosphere: "embers-edges",
+    grainOpacity: 0.055,
   },
   {
     id: "scene-07",
     actIndex: 2,
     src: "/media/07-berserker-armor.mp4",
-    label: "Armadura Berserker",
+    label: "Armadura Berserker entre raios carmesins",
     playbackRate: 0.88,
-    scrollStart: 0.613,
-    scrollEnd: 0.708,
+    scrollStart: 0.704,
+    scrollEnd: 0.798,
     subtitle: "Para vencer monstros, ele vestiu a própria condenação.",
     atmosphere: "none",
-    grainOpacity: 0.065,
+    grainOpacity: 0.055,
     entryStyle: "heavy",
   },
   {
     id: "scene-08",
-    actIndex: 2,
-    src: "/media/08-berserker-rage.mp4",
-    label: "A Fúria no campo vermelho",
-    playbackRate: 0.82,
-    scrollStart: 0.711,
-    scrollEnd: 0.802,
-    atmosphere: "embers-edges",
-    grainOpacity: 0.07,
-  },
-  {
-    id: "scene-09",
     actIndex: 3,
-    src: "/media/09-white-silence.mp4",
+    src: "/media/08-white-silence.mp4",
     label: "Silêncio branco em nanquim",
-    playbackRate: 0.8,
-    scrollStart: 0.805,
-    scrollEnd: 0.9,
+    playbackRate: 0.75,
+    scrollStart: 0.802,
+    scrollEnd: 0.896,
     subtitle: "Depois de toda a fúria, só resta o silêncio de quem sobreviveu.",
     atmosphere: "none",
-    grainOpacity: 0.04,
+    grainOpacity: 0.035,
     isLightPolarity: true,
     entryStyle: "cut",
   },
   {
-    id: "scene-10",
+    id: "scene-09",
     actIndex: 3,
-    src: "/media/10-flower-epilogue.mp4",
-    label: "A flor no horizonte",
-    playbackRate: 0.82,
-    scrollStart: 0.904,
+    src: "/media/09-snow-epilogue.mp4",
+    label: "Guts exausto na neve monocromática",
+    playbackRate: 0.8,
+    scrollStart: 0.9,
     scrollEnd: 1.0,
     subtitle: "Ele sangra. Ele cai. E continua lutando.",
-    atmosphere: "petals-subtle",
+    atmosphere: "snow-fine",
     grainOpacity: 0.045,
   },
 ];
