@@ -1,33 +1,26 @@
 import type { Metadata } from "next";
-import { Cinzel, Cormorant_Garamond, JetBrains_Mono } from "next/font/google";
+import { Cinzel, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 
 const cinzel = Cinzel({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500"],
   variable: "--font-cinzel",
   display: "swap",
 });
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
+  weight: ["300", "400", "500"],
   style: ["normal", "italic"],
   variable: "--font-cormorant",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
-  variable: "--font-jetbrains",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "BERSERK — A Espiral do Eclipse",
+  title: "BERSERK",
   description:
-    "Exposição cinematográfica brutalista de gravura em nanquim dedicada à obra de Kentaro Miura.",
+    "Experiência cinematográfica em movimento dedicada à obra de Kentaro Miura.",
 };
 
 export default function RootLayout({
@@ -36,11 +29,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="pt-BR"
-      className={`${cinzel.variable} ${cormorant.variable} ${jetbrainsMono.variable}`}
-    >
-      <body className="bg-black text-[#EAE6DF] antialiased selection:bg-[#9E1212] selection:text-[#EAE6DF] overflow-x-hidden">
+    <html lang="pt-BR" className={`${cinzel.variable} ${cormorant.variable}`}>
+      <body className="bg-black text-[#EAE6DF] antialiased selection:bg-[#B81818] selection:text-[#EAE6DF] overflow-x-hidden">
         {children}
       </body>
     </html>

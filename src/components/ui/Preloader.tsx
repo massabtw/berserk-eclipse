@@ -11,111 +11,38 @@ interface PreloaderProps {
 
 export function Preloader({ onEnter, onDismissComplete }: PreloaderProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const ashCanvasRef = useRef<HTMLCanvasElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const [isTrackReady, setIsTrackReady] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [isLeaving, setIsLeaving] = useState(false);
 
   useEffect(() => {
-    // Strict scroll reset on Preloader mount
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
     }
     window.scrollTo(0, 0);
 
-    // Immediately kick off Track 1 preloading (NEVER blocked by Tracks 2-4)
+    // Immediately preload Track 1 without blocking on Tracks 2-4
     audioEngine.preloadInitialTrack();
-    const unsub = audioEngine.subscribe((snap) => {
-      setIsTrackReady(snap.isTrack1Ready);
-    });
 
-    return () => {
-      unsub();
-    };
-  }, []);
-
-  // Subtle floating ash particles behind the Brand of Sacrifice
-  useEffect(() => {
-    const canvas = ashCanvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let rafId = 0;
-    let width = 0;
-    let height = 0;
-
-    interface AshMote {
-      x: number;
-      y: number;
-      r: number;
-      vy: number;
-      vx: number;
-      alpha: number;
-      crimson: boolean;
-      phase: number;
+    const vid = videoRef.current;
+    if (vid) {
+      vid.playbackRate = 0.55;
+      void vid.play().catch(() => {});
     }
-
-    let motes: AshMote[] = [];
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      motes = Array.from({ length: 48 }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        r: 0.6 + Math.random() * 1.6,
-        vy: -(0.18 + Math.random() * 0.42),
-        vx: (Math.random() - 0.5) * 0.16,
-        alpha: 0.12 + Math.random() * 0.38,
-        crimson: Math.random() > 0.72,
-        phase: Math.random() * Math.PI * 2,
-      }));
-    };
-
-    resize();
-    window.addEventListener("resize", resize);
-
-    let time = 0;
-    const tick = () => {
-      time += 0.012;
-      ctx.clearRect(0, 0, width, height);
-      for (const m of motes) {
-        m.y += m.vy;
-        m.x += m.vx + Math.sin(time + m.phase) * 0.18;
-        if (m.y < -10) {
-          m.y = height + 10;
-          m.x = Math.random() * width;
-        }
-        if (m.x < -10) m.x = width + 10;
-        if (m.x > width + 10) m.x = -10;
-
-        ctx.fillStyle = m.crimson
-          ? `rgba(158, 18, 18, ${m.alpha})`
-          : `rgba(234, 230, 223, ${m.alpha * 0.75})`;
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", resize);
-    };
   }, []);
+
+  const handleLoadedMetadata = () => {
+    const vid = videoRef.current;
+    if (vid) {
+      vid.playbackRate = 0.55;
+    }
+  };
 
   const handleEnter = () => {
     if (isLeaving) return;
     setIsLeaving(true);
 
-    // Synchronously trigger AudioContext resume + Track 0 start in gesture handler
+    // Synchronous AudioContext resume + Track 1 start inside user gesture
     onEnter();
 
     const tl = gsap.timeline({
@@ -127,9 +54,9 @@ export function Preloader({ onEnter, onDismissComplete }: PreloaderProps) {
         contentRef.current,
         {
           opacity: 0,
-          scale: 0.96,
-          duration: 0.65,
-          ease: "power3.inOut",
+          y: -12,
+          duration: 0.7,
+          ease: "power2.inOut",
         },
         0
       );
@@ -140,10 +67,10 @@ export function Preloader({ onEnter, onDismissComplete }: PreloaderProps) {
         containerRef.current,
         {
           opacity: 0,
-          duration: 0.85,
+          duration: 0.95,
           ease: "power2.inOut",
         },
-        0.22
+        0.18
       );
     }
   };
@@ -151,121 +78,67 @@ export function Preloader({ onEnter, onDismissComplete }: PreloaderProps) {
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black select-none overflow-hidden"
-      role="dialog"
-      aria-label="Abertura — Berserk: A Espiral do Eclipse"
+      onClick={handleEnter}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleEnter();
+        }
+      }}
+      aria-label="Entrar na experiência Berserk"
+      className="fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-black select-none focus:outline-none"
     >
-      <canvas
-        ref={ashCanvasRef}
-        className="pointer-events-none fixed inset-0 h-full w-full"
+      {/* Atmospheric slow-motion hooded-rain video backdrop */}
+      <video
+        ref={videoRef}
+        src="/media/01-hooded-rain.mp4"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        onLoadedMetadata={handleLoadedMetadata}
         aria-hidden="true"
+        className="pointer-events-none fixed inset-0 h-full w-full scale-105 object-cover opacity-[0.24] blur-[2px]"
       />
 
-      {/* Subtle radial abyssal depth */}
+      {/* Heavy dark cinema vignette */}
       <div
-        className="pointer-events-none absolute inset-0"
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0"
         style={{
           background:
-            "radial-gradient(circle at 50% 45%, rgba(158, 18, 18, 0.08) 0%, rgba(0, 0, 0, 0) 48%, rgba(0, 0, 0, 0.85) 100%)",
+            "radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.72) 60%, rgba(0,0,0,0.96) 100%)",
         }}
       />
 
+      {/* Minimal organic serif & display center composition */}
       <div
         ref={contentRef}
-        className="relative z-10 flex flex-col items-center justify-center px-6 text-center"
+        className="relative z-10 flex max-w-2xl flex-col items-center px-8 text-center"
       >
-        {/* Minimalist Brand of Sacrifice SVG */}
-        <div className="mb-10 flex items-center justify-center brand-glow">
-          <svg
-            viewBox="0 0 120 200"
-            className="h-36 w-auto md:h-44"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-label="Marca do Sacrifício"
-          >
-            {/* Central spear spine */}
-            <path
-              d="M60 12 L60 188"
-              stroke="#9E1212"
-              strokeWidth="2.4"
-              strokeLinecap="square"
-              className="brand-stroke"
-              style={{ ["--path-len" as string]: 200 }}
-            />
-            {/* Upper diamond & forked crown horns */}
-            <path
-              d="M60 22 L38 46 L60 72 L82 46 Z"
-              stroke="#9E1212"
-              strokeWidth="2.4"
-              strokeLinejoin="miter"
-              className="brand-stroke brand-stroke-delay-1"
-              style={{ ["--path-len" as string]: 220 }}
-            />
-            <path
-              d="M38 46 L26 22 M82 46 L94 22"
-              stroke="#9E1212"
-              strokeWidth="2.2"
-              strokeLinecap="square"
-              className="brand-stroke brand-stroke-delay-2"
-              style={{ ["--path-len" as string]: 120 }}
-            />
-            {/* Lower crossed diamond */}
-            <path
-              d="M60 72 L24 114 L60 166 L96 114 Z"
-              stroke="#9E1212"
-              strokeWidth="2.4"
-              strokeLinejoin="miter"
-              className="brand-stroke brand-stroke-delay-2"
-              style={{ ["--path-len" as string]: 280 }}
-            />
-            {/* Outer barbed hooks */}
-            <path
-              d="M24 114 L42 96 M96 114 L78 96 M24 114 L38 144 M96 114 L82 144"
-              stroke="#9E1212"
-              strokeWidth="2.1"
-              strokeLinecap="square"
-              className="brand-stroke brand-stroke-delay-3"
-              style={{ ["--path-len" as string]: 220 }}
-            />
-          </svg>
-        </div>
+        <span className="font-serif text-xs tracking-[0.5em] text-white/25 pl-[0.5em]">
+          ベルセルク
+        </span>
 
-        {/* Monumental Title */}
-        <h1 className="font-display text-4xl font-normal tracking-[0.44em] text-[#EAE6DF] pl-[0.44em] md:text-6xl">
+        <h1 className="mt-5 font-display text-4xl font-normal tracking-[0.34em] text-[#EAE6DF] pl-[0.34em] md:text-6xl">
           BERSERK
         </h1>
 
-        <p className="mt-4 font-mono text-[10px] tracking-[0.38em] text-[#7A7670] uppercase pl-[0.38em] md:text-[11px]">
-          CRÔNICA DA CAUSALIDADE
+        <p className="mt-7 max-w-xl font-serif text-base italic leading-relaxed text-white/60 md:text-xl">
+          &ldquo;Neste mundo, o destino da humanidade é controlado por alguma lei
+          transcendental?&rdquo;
         </p>
 
-        {/* Brutalist editorial entry button */}
-        <button
-          type="button"
-          onClick={handleEnter}
-          disabled={isLeaving}
-          className="group relative mt-12 cursor-pointer border border-[#EAE6DF]/25 bg-transparent px-9 py-3.5 font-mono text-[11px] tracking-[0.3em] text-[#EAE6DF] uppercase transition-all duration-500 hover:border-[#9E1212] hover:bg-[#9E1212]/10 focus:outline-none focus-visible:border-[#9E1212]"
-        >
-          <span className="relative z-10">ENTRAR NO ECLIPSE</span>
+        <span className="group mt-14 inline-flex flex-col items-center gap-2.5 font-serif text-lg italic tracking-[0.18em] text-[#EAE6DF]/85 transition-colors duration-500 hover:text-[#EAE6DF] md:text-xl">
+          <span>Entrar</span>
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-[#9E1212] transition-transform duration-500 group-hover:scale-x-100"
+            className="h-px w-10 bg-white/30 transition-all duration-700 group-hover:w-20 group-hover:bg-white/75"
           />
-        </button>
-
-        {/* Audio readiness indicator */}
-        <div className="mt-6 flex items-center gap-2.5 font-mono text-[9px] tracking-[0.26em] text-[#7A7670]/85 uppercase">
-          <span
-            className={`inline-block h-1.5 w-1.5 rounded-full transition-colors duration-500 ${
-              isTrackReady ? "bg-[#9E1212]" : "bg-[#7A7670]/50 animate-pulse"
-            }`}
-          />
-          <span>
-            {isTrackReady
-              ? "TRILHA PRONTA · RECOMENDA-SE FONES"
-              : "PREPARANDO TRILHA SONORA..."}
-          </span>
-        </div>
+        </span>
       </div>
     </div>
   );
