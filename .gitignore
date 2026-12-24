@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local soundtrack audio (fetched via scripts/fetch-audio.ps1)
+public/audio/*.mp3
+
