@@ -12,7 +12,9 @@ interface VideoSceneProps {
 }
 
 /**
- * Fullscreen 100vw x 100vh 16:9 manga animation video layer with unified cinema subtitles.
+ * Fullscreen 100vw x 100vh 16:9 continuous live-wallpaper video layer.
+ * - Dark scenes: smooth natural bottom gradient (no hard gray patch) + #EAE6DF italic serif.
+ * - White silence (Scene 08): ZERO dark gradient, crisp #0A0A0A black ink text.
  */
 export function VideoScene({
   scene,
@@ -49,29 +51,31 @@ export function VideoScene({
           muted
           loop
           playsInline
-          preload={initiallyVisible || scene.id === "scene-02" ? "auto" : "metadata"}
+          preload={
+            initiallyVisible || scene.id === "scene-02" ? "auto" : "metadata"
+          }
           onLoadedMetadata={handleLoadedMetadata}
           className="h-full w-full object-cover select-none"
         />
       </div>
 
-      {/* Unified bottom cinema subtitle gradient + centered serif italic line */}
+      {/* Unified bottom cinema subtitles */}
       {scene.subtitle && (
         <div
           data-copy={scene.id}
-          className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pt-28 pb-12 text-center ${
+          className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-12 text-center ${
             initiallyVisible ? "opacity-100" : "opacity-0"
           } ${
             isLight
-              ? "bg-gradient-to-t from-white/75 via-white/30 to-transparent"
-              : "bg-gradient-to-t from-black/85 via-black/35 to-transparent"
+              ? "bg-gradient-to-t from-white/95 via-white/72 to-transparent pt-28"
+              : "bg-gradient-to-t from-black/80 via-black/30 to-transparent pt-36"
           }`}
         >
           <p
             className={`max-w-2xl font-serif text-lg italic leading-relaxed tracking-[0.02em] md:text-2xl ${
               isLight
-                ? "text-[#141414]"
-                : "text-[#EAE6DF] drop-shadow-[0_2px_14px_rgba(0,0,0,0.95)]"
+                ? "text-[#0A0A0A] font-medium [text-shadow:0_1px_12px_rgba(255,255,255,0.95)]"
+                : "text-[#EAE6DF] [text-shadow:0_2px_16px_rgba(0,0,0,0.92)]"
             }`}
           >
             {scene.subtitle}
@@ -81,7 +85,7 @@ export function VideoScene({
             <button
               type="button"
               onClick={handleRestart}
-              className={`group mt-7 inline-flex flex-col items-center gap-1.5 bg-transparent font-serif text-base italic tracking-[0.16em] text-[#EAE6DF]/75 transition-colors duration-500 hover:text-[#EAE6DF] focus:outline-none md:text-lg ${
+              className={`group mt-7 inline-flex flex-col items-center gap-1.5 bg-transparent font-serif text-base italic tracking-[0.16em] text-[#EAE6DF]/78 transition-colors duration-500 hover:text-[#EAE6DF] focus:outline-none md:text-lg ${
                 isEpilogueActive
                   ? "pointer-events-auto cursor-pointer"
                   : "pointer-events-none"

@@ -9,7 +9,9 @@
   --abyss: #000000;
   --ink-light: #eae6df;
   --sacrifice: #b81818;
-  --grain-opacity: 0.055;
+  --grain-opacity: 0.05;
+  --bass-energy: 0;
+  --eclipse-edge: 0;
 }
 
 html,
@@ -26,4 +28,23 @@ body {
 html::-webkit-scrollbar,
 body::-webkit-scrollbar {
   display: none;
+}
+
+@keyframes sacrifice-breath {
+  0%,
+  100% {
+    opacity: 0.88;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.sacrifice-breath {
+  animation: sacrifice-breath 2.8s ease-in-out infinite;
+}
+
+/* Scene 03 outer-edge crimson vignette pulsing strictly with AnalyserNode bass */
+.eclipse-outer-edge {
+  opacity: calc(var(--eclipse-edge, 0) * (0.42 + var(--bass-energy, 0) * 0.58));
 }

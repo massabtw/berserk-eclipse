@@ -16,7 +16,7 @@ import {
   type StageTelemetry,
 } from "@/components/stage/CinemaStage";
 
-const AUTOPLAY_PX_PER_SECOND = 104;
+const AUTOPLAY_PX_PER_SECOND = 98;
 
 export function Experience() {
   const [showPreloader, setShowPreloader] = useState(true);

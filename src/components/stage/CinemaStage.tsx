@@ -42,6 +42,7 @@ export function CinemaStage({
 }: CinemaStageProps) {
   const scrollTrackRef = useRef<HTMLDivElement>(null);
   const stageRootRef = useRef<HTMLDivElement>(null);
+  const sacrificeRef = useRef<HTMLElement>(null);
   const parallaxRef = useRef<HTMLDivElement>(null);
   const videoMapRef = useRef(new Map<string, HTMLVideoElement>());
 
@@ -62,9 +63,31 @@ export function CinemaStage({
     []
   );
 
-  // Play only visible video layers, pause hidden ones for rock-solid 60fps
+  // Smooth bass-energy rAF loop for Scene 03 outer crimson edge vignette
+  useEffect(() => {
+    let rafId = 0;
+    let smooth = 0;
+
+    const tick = () => {
+      const raw = audioEngine.getBassEnergy();
+      smooth = smooth * 0.85 + raw * 0.15;
+      document.documentElement.style.setProperty(
+        "--bass-energy",
+        smooth.toFixed(4)
+      );
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.documentElement.style.setProperty("--bass-energy", "0");
+    };
+  }, []);
+
+  // Only decode/play videos close to current scroll window for rock-solid 60fps
   const syncVideoPlayback = useCallback((progress: number) => {
-    const buffer = 0.018;
+    const buffer = 0.022;
     for (const scene of VIDEO_SCENES) {
       const vid = videoMapRef.current.get(scene.id);
       if (!vid) continue;
@@ -84,7 +107,7 @@ export function CinemaStage({
     }
   }, []);
 
-  // Horizontal slit aperture opening on Scene 01 when Preloader fades out
+  // Slit aperture reveal on Scene 01 when Preloader dismisses
   useEffect(() => {
     if (!isEntered || !stageRootRef.current) return;
     syncVideoPlayback(0);
@@ -107,12 +130,13 @@ export function CinemaStage({
     }
   }, [isEntered, syncVideoPlayback]);
 
-  // Lenis + Master 3400vh ScrollTrigger + subtle mouse parallax
+  // Lenis + Master 3200vh ScrollTrigger + subtle parallax
   useEffect(() => {
     const track = scrollTrackRef.current;
     const stageRoot = stageRootRef.current;
+    const sacSection = sacrificeRef.current;
     const parallaxEl = parallaxRef.current;
-    if (!track || !stageRoot || !parallaxEl) return;
+    if (!track || !stageRoot || !sacSection || !parallaxEl) return;
 
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
@@ -135,7 +159,6 @@ export function CinemaStage({
     gsap.ticker.add(tickerFn);
     gsap.ticker.lagSmoothing(0);
 
-    // Subtle organic camera parallax — always active
     const xTo = gsap.quickTo(parallaxEl, "x", {
       duration: 1.0,
       ease: "power3.out",
@@ -162,7 +185,7 @@ export function CinemaStage({
           trigger: track,
           start: "top top",
           end: "bottom bottom",
-          scrub: 1.35,
+          scrub: 1.3,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
             const p = Math.max(0, Math.min(1, self.progress));
@@ -173,12 +196,60 @@ export function CinemaStage({
 
             syncVideoPlayback(p);
 
+            // Direct deterministic opacity control for "EU SACRIFICO." (z-30 guaranteed visible!)
+            let sacOpacity = 0;
+            if (p >= RUPTURE_SACRIFICE.start && p < RUPTURE_SACRIFICE.holdStart) {
+              sacOpacity =
+                (p - RUPTURE_SACRIFICE.start) /
+                (RUPTURE_SACRIFICE.holdStart - RUPTURE_SACRIFICE.start);
+            } else if (
+              p >= RUPTURE_SACRIFICE.holdStart &&
+              p <= RUPTURE_SACRIFICE.holdEnd
+            ) {
+              sacOpacity = 1;
+            } else if (
+              p > RUPTURE_SACRIFICE.holdEnd &&
+              p <= RUPTURE_SACRIFICE.end
+            ) {
+              sacOpacity =
+                1 -
+                (p - RUPTURE_SACRIFICE.holdEnd) /
+                  (RUPTURE_SACRIFICE.end - RUPTURE_SACRIFICE.holdEnd);
+            }
+            sacSection.style.opacity = sacOpacity.toFixed(4);
+            const sacScale =
+              0.96 +
+              Math.max(
+                0,
+                Math.min(
+                  1,
+                  (p - RUPTURE_SACRIFICE.start) /
+                    (RUPTURE_SACRIFICE.end - RUPTURE_SACRIFICE.start)
+                )
+              ) *
+                0.08;
+            const sacHeading = sacSection.querySelector("h2");
+            if (sacHeading) {
+              sacHeading.style.transform = `scale(${sacScale.toFixed(4)})`;
+            }
+
+            // Scene 03 outer-edge crimson vignette (0.280..0.390)
+            let eclipseEdge = 0;
+            if (p >= 0.28 && p <= 0.39) {
+              const local = (p - 0.28) / 0.11;
+              eclipseEdge = Math.sin(local * Math.PI);
+            }
+            document.documentElement.style.setProperty(
+              "--eclipse-edge",
+              eclipseEdge.toFixed(3)
+            );
+
             const activeAct = getActForProgress(p);
             const activeScene = getSceneForProgress(p);
 
             document.documentElement.style.setProperty(
               "--grain-opacity",
-              activeScene ? activeScene.grainOpacity.toFixed(3) : "0.045"
+              activeScene ? activeScene.grainOpacity.toFixed(3) : "0.04"
             );
 
             atmosphereRef.current = {
@@ -191,7 +262,7 @@ export function CinemaStage({
             }
 
             const isLight = Boolean(activeScene?.isLightPolarity);
-            const isEpilogue = activeScene?.id === "scene-10";
+            const isEpilogue = activeScene?.id === "scene-09";
             if (
               isLight !== lastLightRef.current ||
               isEpilogue !== lastEpilogueRef.current
@@ -207,10 +278,9 @@ export function CinemaStage({
         },
       });
 
-      // Strictly normalize master timeline length to 1.0
+      // Normalize total timeline strictly to 1.0
       tl.set({}, {}, 1.0);
 
-      // Build clean, non-overlapping cinema choreography for all 10 videos
       VIDEO_SCENES.forEach((scene, idx) => {
         const el = q(`[data-scene="${scene.id}"]`);
         const media = q(`[data-scene="${scene.id}"] [data-media-inner]`);
@@ -218,15 +288,24 @@ export function CinemaStage({
         if (!el || !media) return;
 
         const dur = scene.scrollEnd - scene.scrollStart;
-        const fadeIn = Math.min(0.014, dur * 0.16);
-        const fadeOut = Math.min(0.012, dur * 0.14);
+        const fadeIn = Math.min(0.015, dur * 0.15);
+        const fadeOut = Math.min(0.014, dur * 0.14);
+
+        // Almost imperceptible Ken Burns (scale 1.0 -> 1.05) on continuous videos
+        if (scene.entryStyle !== "heavy") {
+          tl.fromTo(
+            media,
+            { scale: 1.0 },
+            { scale: 1.05, duration: dur, ease: "none" },
+            scene.scrollStart
+          );
+        }
 
         // Scene entry
         if (idx === 0) {
-          // Scene 01 is already visible at frame 0 (slit animation plays on enter)
           tl.set(el, { opacity: 1 }, 0);
         } else if (scene.entryStyle === "slash") {
-          // Clean diagonal blade cut introducing Act III (My Brother)
+          // Clean diagonal blade cut into Act III (Black Swordsman)
           tl.set(el, { opacity: 1 }, scene.scrollStart);
           tl.fromTo(
             el,
@@ -239,7 +318,7 @@ export function CinemaStage({
             scene.scrollStart
           );
         } else if (scene.entryStyle === "cut") {
-          // Clean hard emotional cut (04 Eclipse & 09 White Silence)
+          // Clean hard emotional cut (03 Eclipse Wall & 08 White Silence)
           tl.fromTo(
             el,
             { opacity: 0 },
@@ -247,7 +326,7 @@ export function CinemaStage({
             scene.scrollStart
           );
         } else if (scene.entryStyle === "heavy") {
-          // Subtle heavy armor weight without exaggerated shake
+          // Slight camera weight on Berserker Armor landing
           tl.fromTo(
             el,
             { opacity: 0 },
@@ -256,9 +335,14 @@ export function CinemaStage({
           );
           tl.fromTo(
             media,
-            { scale: 1.07, y: 12 },
-            { scale: 1.0, y: 0, duration: 0.026, ease: "power3.out" },
+            { scale: 1.07, y: 10 },
+            { scale: 1.01, y: 0, duration: 0.025, ease: "power3.out" },
             scene.scrollStart
+          );
+          tl.to(
+            media,
+            { scale: 1.05, duration: Math.max(0.01, dur - 0.025), ease: "none" },
+            scene.scrollStart + 0.025
           );
         } else {
           tl.fromTo(
@@ -269,20 +353,20 @@ export function CinemaStage({
           );
         }
 
-        // Subtitle timing
+        // Subtitle reveal & exit
         if (copy) {
           if (idx === 0) {
             tl.to(
               copy,
-              { opacity: 0, y: -10, duration: 0.014, ease: "power2.in" },
+              { opacity: 0, y: -8, duration: 0.014, ease: "power2.in" },
               scene.scrollEnd - 0.02
             );
           } else if (idx === VIDEO_SCENES.length - 1) {
             tl.fromTo(
               copy,
               { opacity: 0, y: 12 },
-              { opacity: 1, y: 0, duration: 0.022, ease: "power2.out" },
-              scene.scrollStart + 0.018
+              { opacity: 1, y: 0, duration: 0.02, ease: "power2.out" },
+              scene.scrollStart + 0.016
             );
           } else {
             tl.fromTo(
@@ -299,10 +383,12 @@ export function CinemaStage({
           }
         }
 
-        // Scene exit (keep final epilogue open at 100%)
+        // Scene exit (final epilogue remains open)
         if (idx < VIDEO_SCENES.length - 1) {
           const hardOut =
-            scene.id === "scene-03" || scene.id === "scene-08";
+            scene.id === "scene-02" ||
+            scene.id === "scene-04" ||
+            scene.id === "scene-07";
           tl.to(
             el,
             {
@@ -314,29 +400,6 @@ export function CinemaStage({
           );
         }
       });
-
-      // Silence rupture intertitle: "EU SACRIFICO." (0.275 -> 0.328)
-      const sacEl = q('[data-scene="intertitle-sacrifice"]');
-      const sacCopy = q('[data-copy="intertitle-sacrifice"]');
-      if (sacEl && sacCopy) {
-        tl.fromTo(
-          sacEl,
-          { opacity: 0 },
-          { opacity: 1, duration: 0.008, ease: "power2.out" },
-          RUPTURE_SACRIFICE.start
-        );
-        tl.fromTo(
-          sacCopy,
-          { opacity: 0, scale: 0.96 },
-          { opacity: 1, scale: 1.03, duration: 0.044, ease: "power1.out" },
-          RUPTURE_SACRIFICE.start + 0.002
-        );
-        tl.to(
-          sacEl,
-          { opacity: 0, duration: 0.004, ease: "none" },
-          RUPTURE_SACRIFICE.end - 0.004
-        );
-      }
     }, stageRoot);
 
     return () => {
@@ -345,6 +408,7 @@ export function CinemaStage({
       ctx.revert();
       lenis.destroy();
       lenisRef.current = null;
+      document.documentElement.style.setProperty("--eclipse-edge", "0");
     };
   }, [atmosphereRef, lenisRef, onTelemetryChange, progressBarRef, syncVideoPlayback]);
 
@@ -356,10 +420,10 @@ export function CinemaStage({
 
   return (
     <div className="relative w-full">
-      {/* 3400vh invisible scroll choreography track */}
+      {/* 3200vh invisible scroll choreography track */}
       <div
         ref={scrollTrackRef}
-        className="relative h-[3400vh] w-full"
+        className="relative h-[3200vh] w-full"
         aria-hidden="true"
       />
 
@@ -375,29 +439,34 @@ export function CinemaStage({
                 key={scene.id}
                 scene={scene}
                 initiallyVisible={index === 0}
-                isEpilogue={scene.id === "scene-10"}
+                isEpilogue={scene.id === "scene-09"}
                 isEpilogueActive={isEpilogueActive}
                 registerVideo={registerVideo}
               />
             ))}
-
-            {/* Silence Rupture Card between Act I and Act II */}
-            <section
-              data-scene="intertitle-sacrifice"
-              aria-label="Eu sacrifico"
-              className="pointer-events-none fixed inset-0 flex items-center justify-center bg-black px-6 opacity-0"
-            >
-              <h2
-                data-copy="intertitle-sacrifice"
-                className="font-display text-center font-normal text-[#B81818] tracking-[0.28em] pl-[0.28em] will-change-transform"
-                style={{ fontSize: "clamp(2.2rem, 5.5vw, 5rem)" }}
-              >
-                {RUPTURE_SACRIFICE.text}
-              </h2>
-            </section>
           </div>
         </div>
       </div>
+
+      {/*
+        GUARANTEED VISIBLE SILENCE RUPTURE CARD ("EU SACRIFICO.")
+        Rendered at z-30 — above ALL videos, particles (z-20), vignette (z-[21]) and grain (z-[22])!
+        Opacity is driven deterministically in ScrollTrigger onUpdate (zero GSAP stacking bugs).
+      */}
+      <section
+        ref={sacrificeRef}
+        data-scene="intertitle-sacrifice"
+        aria-label="Eu sacrifico"
+        className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center bg-black px-6"
+        style={{ opacity: 0 }}
+      >
+        <h2
+          className="sacrifice-breath font-display text-center font-normal text-[#B81818] tracking-[0.3em] pl-[0.3em] will-change-transform"
+          style={{ fontSize: "clamp(2rem, 5vw, 4.8rem)" }}
+        >
+          {RUPTURE_SACRIFICE.text}
+        </h2>
+      </section>
     </div>
   );
 }

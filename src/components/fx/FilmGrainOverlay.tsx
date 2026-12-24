@@ -7,7 +7,8 @@ const TILE_COUNT = 4;
 const FPS_INTERVAL = 1000 / 16;
 
 /**
- * Pure, understated 35mm monochrome grain — no artificial neon overlays.
+ * Pure monochrome 35mm grain (z-[22], safely beneath z-30 intertitles)
+ * plus Scene 03 outer-edge crimson vignette pulsing strictly with bass energy.
  */
 export function FilmGrainOverlay() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -82,11 +83,24 @@ export function FilmGrainOverlay() {
   }, []);
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-30 h-full w-full mix-blend-overlay"
-      style={{ opacity: "var(--grain-opacity, 0.055)" }}
-    />
+    <>
+      {/* Scene 03 Eclipse outer-edge crimson vignette reacting to AnalyserNode bass */}
+      <div
+        aria-hidden="true"
+        className="eclipse-outer-edge pointer-events-none fixed inset-0 z-[21]"
+        style={{
+          background:
+            "radial-gradient(ellipse at 50% 50%, rgba(158,18,18,0) 56%, rgba(140,14,14,0.34) 82%, rgba(184,24,24,0.72) 100%)",
+        }}
+      />
+
+      {/* Subtle 35mm monochrome grain */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[22] h-full w-full mix-blend-overlay"
+        style={{ opacity: "var(--grain-opacity, 0.05)" }}
+      />
+    </>
   );
 }

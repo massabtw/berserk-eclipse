@@ -28,10 +28,10 @@ export function MinimalHud({
   onToggleAutoPlay,
 }: MinimalHudProps) {
   const iconTone = isLightPolarity
-    ? "text-black/40 hover:text-black/90"
+    ? "text-[#0A0A0A]/60 hover:text-[#0A0A0A]"
     : "text-white/35 hover:text-white/90";
-  const trackBg = isLightPolarity ? "bg-black/15" : "bg-white/15";
-  const trackFill = isLightPolarity ? "bg-black/50" : "bg-white/45";
+  const trackBg = isLightPolarity ? "bg-[#0A0A0A]/15" : "bg-white/15";
+  const trackFill = isLightPolarity ? "bg-[#0A0A0A]/55" : "bg-white/45";
 
   return (
     <>
