@@ -24,6 +24,8 @@ export function VideoScene({
   registerVideo,
 }: VideoSceneProps) {
   const isLight = Boolean(scene.isLightPolarity);
+  const needsHeavyScrim =
+    scene.id === "scene-03" || scene.id === "scene-05";
 
   const handleLoadedMetadata = (e: React.SyntheticEvent<HTMLVideoElement>) => {
     e.currentTarget.playbackRate = scene.playbackRate;
@@ -67,15 +69,19 @@ export function VideoScene({
             initiallyVisible ? "opacity-100" : "opacity-0"
           } ${
             isLight
-              ? "bg-gradient-to-t from-white/95 via-white/72 to-transparent pt-28"
-              : "bg-gradient-to-t from-black/80 via-black/30 to-transparent pt-36"
+              ? "bg-gradient-to-t from-white/95 via-white/75 to-transparent pt-28"
+              : needsHeavyScrim
+                ? "h-[38vh] justify-end bg-gradient-to-t from-black/95 via-black/65 to-transparent"
+                : "bg-gradient-to-t from-black/80 via-black/30 to-transparent pt-36"
           }`}
         >
           <p
             className={`max-w-2xl font-serif text-lg italic leading-relaxed tracking-[0.02em] md:text-2xl ${
               isLight
-                ? "text-[#0A0A0A] font-medium [text-shadow:0_1px_12px_rgba(255,255,255,0.95)]"
-                : "text-[#EAE6DF] [text-shadow:0_2px_16px_rgba(0,0,0,0.92)]"
+                ? "text-[#050505] opacity-100 font-medium drop-shadow-[0_1px_6px_rgba(255,255,255,0.85)]"
+                : needsHeavyScrim
+                  ? "text-[#EAE6DF] drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]"
+                  : "text-[#EAE6DF] [text-shadow:0_2px_16px_rgba(0,0,0,0.92)]"
             }`}
           >
             {scene.subtitle}
