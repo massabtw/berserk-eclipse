@@ -16,14 +16,13 @@ import {
   type StageTelemetry,
 } from "@/components/stage/CinemaStage";
 
-const AUTOPLAY_PX_PER_SECOND = 98;
+const AUTOPLAY_PX_PER_SECOND = 104;
 
 export function Experience() {
   const [showPreloader, setShowPreloader] = useState(true);
   const [isEntered, setIsEntered] = useState(false);
 
   const [isLightPolarity, setIsLightPolarity] = useState(false);
-  const [isEpilogueActive, setIsEpilogueActive] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
 
@@ -82,7 +81,6 @@ export function Experience() {
 
   const handleTelemetryChange = useCallback((t: StageTelemetry) => {
     setIsLightPolarity(t.isLightPolarity);
-    setIsEpilogueActive(t.isEpilogueActive);
   }, []);
 
   const handleRestart = useCallback(() => {
@@ -177,7 +175,6 @@ export function Experience() {
     <main className="relative min-h-screen w-full bg-black">
       <CinemaStage
         isEntered={isEntered}
-        isEpilogueActive={isEpilogueActive}
         atmosphereRef={atmosphereRef}
         progressBarRef={progressBarRef}
         lenisRef={lenisRef}

@@ -135,6 +135,31 @@ export function AtmosphericCanvas({ atmosphereRef }: AtmosphericCanvasProps) {
           ctx.beginPath();
           ctx.arc(p.x, p.y, 0.95 * p.len, 0, Math.PI * 2);
           ctx.fill();
+        } else if (mode === "petals-silver") {
+          // Very sparse diagonal silver-gray specks echoing the dawn petals, away from center face
+          if (i % 4 !== 0) continue;
+          p.y -= p.speed * 15 * dt;
+          p.x += (22 + Math.sin(elapsed * 0.6 + p.phase) * 10) * dt;
+          if (p.y < -18 || p.x > width + 20) {
+            p.y = height * (0.15 + Math.random() * 0.85);
+            p.x = -12 + Math.random() * width * 0.35;
+          }
+          // Skip central face region to keep Guts's profile unobstructed
+          if (p.x > width * 0.56 && p.x < width * 0.92 && p.y > height * 0.12 && p.y < height * 0.82) {
+            continue;
+          }
+          ctx.fillStyle = `rgba(210, 214, 220, ${p.alpha * 0.68})`;
+          ctx.beginPath();
+          ctx.ellipse(
+            p.x,
+            p.y,
+            1.9 * p.len,
+            0.85 * p.len,
+            Math.sin(elapsed * 0.9 + p.phase) * 0.7 - 0.3,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
         }
       }
 

@@ -6,21 +6,16 @@ import type { VideoSceneDefinition } from "@/lib/acts";
 interface VideoSceneProps {
   scene: VideoSceneDefinition;
   initiallyVisible?: boolean;
-  isEpilogue?: boolean;
-  isEpilogueActive?: boolean;
   registerVideo: (id: string, el: HTMLVideoElement | null) => void;
 }
 
 /**
  * Fullscreen 100vw x 100vh 16:9 continuous live-wallpaper video layer.
- * - Dark scenes: smooth natural bottom gradient (no hard gray patch) + #EAE6DF italic serif.
- * - White silence (Scene 08): ZERO dark gradient, crisp #0A0A0A black ink text.
+ * Subtitle contrast rules preserved from v4 final polish.
  */
 export function VideoScene({
   scene,
   initiallyVisible = false,
-  isEpilogue = false,
-  isEpilogueActive = false,
   registerVideo,
 }: VideoSceneProps) {
   const isLight = Boolean(scene.isLightPolarity);
@@ -29,10 +24,6 @@ export function VideoScene({
 
   const handleLoadedMetadata = (e: React.SyntheticEvent<HTMLVideoElement>) => {
     e.currentTarget.playbackRate = scene.playbackRate;
-  };
-
-  const handleRestart = () => {
-    window.dispatchEvent(new CustomEvent("berserk:restart"));
   };
 
   return (
@@ -86,24 +77,6 @@ export function VideoScene({
           >
             {scene.subtitle}
           </p>
-
-          {isEpilogue && (
-            <button
-              type="button"
-              onClick={handleRestart}
-              className={`group mt-7 inline-flex flex-col items-center gap-1.5 bg-transparent font-serif text-base italic tracking-[0.16em] text-[#EAE6DF]/78 transition-colors duration-500 hover:text-[#EAE6DF] focus:outline-none md:text-lg ${
-                isEpilogueActive
-                  ? "pointer-events-auto cursor-pointer"
-                  : "pointer-events-none"
-              }`}
-            >
-              <span>Recomeçar</span>
-              <span
-                aria-hidden="true"
-                className="h-px w-0 bg-[#EAE6DF]/70 transition-all duration-500 group-hover:w-full"
-              />
-            </button>
-          )}
         </div>
       )}
     </section>

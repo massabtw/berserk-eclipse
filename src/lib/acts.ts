@@ -2,6 +2,7 @@ export type AtmosphereMode =
   | "rain-fine"
   | "embers-edges"
   | "snow-fine"
+  | "petals-silver"
   | "none";
 
 export interface ActDefinition {
@@ -32,11 +33,10 @@ export interface VideoSceneDefinition {
 }
 
 /**
- * 4 orchestral movements calibrated from ffmpeg 5s loudness audits:
- * - Act 01 (-17..-15 dB): startOffset 0.6s, volume 0.78
- * - Act 02 (-14 dB heavy orchestral/choral entry at t=30s!): startOffset 30.0s, volume 0.58
- * - Act 03 (-9 dB hot master): startOffset 0.0s, volume 0.44
- * - Act 04 (-23 dB ethereal): startOffset 0.8s, volume 0.88
+ * 4 orchestral movements balanced across 4000vh.
+ * Acts I–III preserve the exact physical scroll distance of 3200vh (x0.80),
+ * dedicating the extra 800vh entirely to Act IV + 3-beat Black Cinema Coda
+ * so Guts' Theme plays uninterrupted through the final word.
  */
 export const ACTS: ActDefinition[] = [
   {
@@ -48,7 +48,7 @@ export const ACTS: ActDefinition[] = [
     startOffset: 0.6,
     volume: 0.78,
     scrollStart: 0.0,
-    scrollEnd: 0.215,
+    scrollEnd: 0.172,
   },
   {
     index: 1,
@@ -58,8 +58,8 @@ export const ACTS: ActDefinition[] = [
     composer: "Shiro Sagisu",
     startOffset: 30.0,
     volume: 0.58,
-    scrollStart: 0.215,
-    scrollEnd: 0.502,
+    scrollStart: 0.172,
+    scrollEnd: 0.402,
   },
   {
     index: 2,
@@ -69,8 +69,8 @@ export const ACTS: ActDefinition[] = [
     composer: "Shiro Sagisu",
     startOffset: 0.0,
     volume: 0.44,
-    scrollStart: 0.502,
-    scrollEnd: 0.802,
+    scrollStart: 0.402,
+    scrollEnd: 0.642,
   },
   {
     index: 3,
@@ -80,21 +80,25 @@ export const ACTS: ActDefinition[] = [
     composer: "Susumu Hirasawa",
     startOffset: 0.8,
     volume: 0.88,
-    scrollStart: 0.802,
+    scrollStart: 0.642,
     scrollEnd: 1.0,
   },
 ];
 
-/**
- * Guaranteed visible silence rupture between Act I & Act II (~6.5% of scroll):
- * full opacity hold between 0.223 and 0.270 while Blood and Guts explodes.
- */
 export const RUPTURE_SACRIFICE = {
-  start: 0.215,
-  holdStart: 0.223,
-  holdEnd: 0.27,
-  end: 0.279,
+  start: 0.172,
+  holdStart: 0.178,
+  holdEnd: 0.216,
+  end: 0.223,
   text: "EU SACRIFICO.",
+};
+
+export const CODA_TIMING = {
+  backdropStart: 0.858,
+  backdropFull: 0.872,
+  beat1: { inStart: 0.874, holdStart: 0.884, holdEnd: 0.906, outEnd: 0.915 },
+  beat2: { inStart: 0.918, holdStart: 0.928, holdEnd: 0.948, outEnd: 0.957 },
+  beat3: { inStart: 0.96, holdStart: 0.972, restartIn: 0.972, restartFull: 0.986 },
 };
 
 export const VIDEO_SCENES: VideoSceneDefinition[] = [
@@ -105,7 +109,7 @@ export const VIDEO_SCENES: VideoSceneDefinition[] = [
     label: "Guts encapuzado sob a chuva",
     playbackRate: 0.85,
     scrollStart: 0.0,
-    scrollEnd: 0.105,
+    scrollEnd: 0.084,
     subtitle: "Houve um tempo em que carregar uma espada ainda parecia escolha.",
     atmosphere: "rain-fine",
     grainOpacity: 0.055,
@@ -117,8 +121,8 @@ export const VIDEO_SCENES: VideoSceneDefinition[] = [
     src: "/media/02-griffith-dream.mp4",
     label: "Griffith monocromático diante do Eclipse",
     playbackRate: 0.78,
-    scrollStart: 0.108,
-    scrollEnd: 0.212,
+    scrollStart: 0.086,
+    scrollEnd: 0.17,
     subtitle: "A pureza de um sonho esconde o preço que ele vai exigir.",
     atmosphere: "none",
     grainOpacity: 0.05,
@@ -129,8 +133,8 @@ export const VIDEO_SCENES: VideoSceneDefinition[] = [
     src: "/media/03-eclipse-wall.mp4",
     label: "Guts diante do Sol Negro no Eclipse",
     playbackRate: 0.85,
-    scrollStart: 0.28,
-    scrollEnd: 0.39,
+    scrollStart: 0.224,
+    scrollEnd: 0.312,
     subtitle: "Ele vendeu todos que o amavam por um par de asas.",
     atmosphere: "none",
     grainOpacity: 0.055,
@@ -142,8 +146,8 @@ export const VIDEO_SCENES: VideoSceneDefinition[] = [
     src: "/media/04-beast-darkness.mp4",
     label: "A Besta da Escuridão erguida no abismo vermelho",
     playbackRate: 0.85,
-    scrollStart: 0.394,
-    scrollEnd: 0.498,
+    scrollStart: 0.315,
+    scrollEnd: 0.398,
     subtitle: "E deixou um único homem vivo para testemunhar.",
     atmosphere: "none",
     grainOpacity: 0.055,
@@ -154,8 +158,8 @@ export const VIDEO_SCENES: VideoSceneDefinition[] = [
     src: "/media/05-black-swordsman.mp4",
     label: "O Espadachim Negro em nanquim puro",
     playbackRate: 0.88,
-    scrollStart: 0.502,
-    scrollEnd: 0.6,
+    scrollStart: 0.402,
+    scrollEnd: 0.48,
     subtitle:
       "Ódio é o lugar onde vão os homens que não conseguem encarar a própria tristeza.",
     atmosphere: "none",
@@ -168,8 +172,8 @@ export const VIDEO_SCENES: VideoSceneDefinition[] = [
     src: "/media/06-consumed-rage.mp4",
     label: "Olho em brasa carmesim consumido pela fúria",
     playbackRate: 0.85,
-    scrollStart: 0.604,
-    scrollEnd: 0.7,
+    scrollStart: 0.483,
+    scrollEnd: 0.56,
     subtitle: "Cada passo adiante custa mais um pedaço do que sobrou dele.",
     atmosphere: "embers-edges",
     grainOpacity: 0.055,
@@ -180,8 +184,8 @@ export const VIDEO_SCENES: VideoSceneDefinition[] = [
     src: "/media/07-berserker-armor.mp4",
     label: "Armadura Berserker entre raios carmesins",
     playbackRate: 0.88,
-    scrollStart: 0.704,
-    scrollEnd: 0.798,
+    scrollStart: 0.563,
+    scrollEnd: 0.638,
     subtitle: "Para vencer monstros, ele vestiu a própria condenação.",
     atmosphere: "none",
     grainOpacity: 0.055,
@@ -193,8 +197,8 @@ export const VIDEO_SCENES: VideoSceneDefinition[] = [
     src: "/media/08-white-silence.mp4",
     label: "Silêncio branco em nanquim",
     playbackRate: 0.75,
-    scrollStart: 0.802,
-    scrollEnd: 0.896,
+    scrollStart: 0.642,
+    scrollEnd: 0.718,
     subtitle: "Depois de toda a fúria, só resta o silêncio de quem sobreviveu.",
     atmosphere: "none",
     grainOpacity: 0.035,
@@ -206,12 +210,26 @@ export const VIDEO_SCENES: VideoSceneDefinition[] = [
     actIndex: 3,
     src: "/media/09-snow-epilogue.mp4",
     label: "Guts exausto na neve monocromática",
-    playbackRate: 0.8,
-    scrollStart: 0.9,
-    scrollEnd: 1.0,
-    subtitle: "Ele sangra. Ele cai. E continua lutando.",
+    playbackRate: 0.78,
+    scrollStart: 0.721,
+    scrollEnd: 0.802,
+    subtitle:
+      "Todo mundo que ele amou ficou preso naquela noite. Ainda assim, toda manhã, ele levanta de novo.",
     atmosphere: "snow-fine",
     grainOpacity: 0.045,
+  },
+  {
+    id: "scene-10",
+    actIndex: 3,
+    src: "/media/10-dawn-horizon.mp4",
+    label: "Guts olhando o horizonte ao amanhecer prata",
+    playbackRate: 0.75,
+    scrollStart: 0.793,
+    scrollEnd: 0.87,
+    subtitle:
+      "O ódio o manteve vivo. Mas ele suporta o inferno inteiro só para não perder o que ainda restou.",
+    atmosphere: "petals-silver",
+    grainOpacity: 0.04,
   },
 ];
 
@@ -226,6 +244,9 @@ export function getActForProgress(progress: number): number {
 export function getSceneForProgress(progress: number): VideoSceneDefinition | null {
   const p = Math.max(0, Math.min(1, progress));
   if (p >= RUPTURE_SACRIFICE.start && p < RUPTURE_SACRIFICE.end) {
+    return null;
+  }
+  if (p >= 0.868) {
     return null;
   }
   for (const s of VIDEO_SCENES) {

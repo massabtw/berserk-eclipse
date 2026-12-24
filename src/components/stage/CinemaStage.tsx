@@ -5,6 +5,7 @@ import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
+  CODA_TIMING,
   getActForProgress,
   getSceneForProgress,
   RUPTURE_SACRIFICE,
@@ -18,12 +19,10 @@ gsap.registerPlugin(ScrollTrigger);
 
 export interface StageTelemetry {
   isLightPolarity: boolean;
-  isEpilogueActive: boolean;
 }
 
 interface CinemaStageProps {
   isEntered: boolean;
-  isEpilogueActive: boolean;
   atmosphereRef: React.MutableRefObject<AtmosphereState>;
   progressBarRef: React.RefObject<HTMLDivElement | null>;
   lenisRef: React.MutableRefObject<Lenis | null>;
@@ -31,9 +30,66 @@ interface CinemaStageProps {
   onRestart: () => void;
 }
 
+/** Envelope helper: fade + blur(6px -> 0) + y(10px -> 0) -> hold -> clean exit */
+function beatEnvelope(
+  p: number,
+  inStart: number,
+  holdStart: number,
+  holdEnd: number,
+  outEnd: number
+): { opacity: number; blurPx: number; yPx: number } {
+  if (p < inStart || p > outEnd) {
+    return { opacity: 0, blurPx: 6, yPx: 10 };
+  }
+  if (p < holdStart) {
+    const t = (p - inStart) / (holdStart - inStart);
+    const eased = 1 - Math.pow(1 - t, 2);
+    return {
+      opacity: eased,
+      blurPx: (1 - eased) * 6,
+      yPx: (1 - eased) * 10,
+    };
+  }
+  if (p <= holdEnd) {
+    return { opacity: 1, blurPx: 0, yPx: 0 };
+  }
+  const t = (p - holdEnd) / (outEnd - holdEnd);
+  return {
+    opacity: 1 - t,
+    blurPx: t * 5,
+    yPx: -t * 8,
+  };
+}
+
+/** Final beat envelope: fades in and stays permanently visible at 100% scroll */
+function finalBeatEnvelope(
+  p: number,
+  inStart: number,
+  holdStart: number
+): { opacity: number; blurPx: number; yPx: number } {
+  if (p < inStart) return { opacity: 0, blurPx: 6, yPx: 10 };
+  if (p >= holdStart) return { opacity: 1, blurPx: 0, yPx: 0 };
+  const t = (p - inStart) / (holdStart - inStart);
+  const eased = 1 - Math.pow(1 - t, 2);
+  return {
+    opacity: eased,
+    blurPx: (1 - eased) * 6,
+    yPx: (1 - eased) * 10,
+  };
+}
+
+function applyBeatStyle(
+  el: HTMLElement | null,
+  env: { opacity: number; blurPx: number; yPx: number }
+): void {
+  if (!el) return;
+  el.style.opacity = env.opacity.toFixed(4);
+  el.style.filter = env.blurPx > 0.05 ? `blur(${env.blurPx.toFixed(2)}px)` : "none";
+  el.style.transform = `translate3d(0, ${env.yPx.toFixed(2)}px, 0)`;
+}
+
 export function CinemaStage({
   isEntered,
-  isEpilogueActive,
   atmosphereRef,
   progressBarRef,
   lenisRef,
@@ -43,12 +99,16 @@ export function CinemaStage({
   const scrollTrackRef = useRef<HTMLDivElement>(null);
   const stageRootRef = useRef<HTMLDivElement>(null);
   const sacrificeRef = useRef<HTMLElement>(null);
+  const codaRef = useRef<HTMLElement>(null);
+  const beat1Ref = useRef<HTMLDivElement>(null);
+  const beat2Ref = useRef<HTMLDivElement>(null);
+  const beat3Ref = useRef<HTMLDivElement>(null);
+  const restartBtnRef = useRef<HTMLButtonElement>(null);
   const parallaxRef = useRef<HTMLDivElement>(null);
   const videoMapRef = useRef(new Map<string, HTMLVideoElement>());
 
   const lastActRef = useRef(-1);
   const lastLightRef = useRef(false);
-  const lastEpilogueRef = useRef(false);
 
   const registerVideo = useCallback(
     (id: string, el: HTMLVideoElement | null) => {
@@ -85,7 +145,6 @@ export function CinemaStage({
     };
   }, []);
 
-  // Only decode/play videos close to current scroll window for rock-solid 60fps
   const syncVideoPlayback = useCallback((progress: number) => {
     const buffer = 0.022;
     for (const scene of VIDEO_SCENES) {
@@ -107,7 +166,6 @@ export function CinemaStage({
     }
   }, []);
 
-  // Slit aperture reveal on Scene 01 when Preloader dismisses
   useEffect(() => {
     if (!isEntered || !stageRootRef.current) return;
     syncVideoPlayback(0);
@@ -130,13 +188,16 @@ export function CinemaStage({
     }
   }, [isEntered, syncVideoPlayback]);
 
-  // Lenis + Master 3200vh ScrollTrigger + subtle parallax
+  // Lenis + Master 4000vh ScrollTrigger
   useEffect(() => {
     const track = scrollTrackRef.current;
     const stageRoot = stageRootRef.current;
     const sacSection = sacrificeRef.current;
+    const codaSection = codaRef.current;
     const parallaxEl = parallaxRef.current;
-    if (!track || !stageRoot || !sacSection || !parallaxEl) return;
+    if (!track || !stageRoot || !sacSection || !codaSection || !parallaxEl) {
+      return;
+    }
 
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
@@ -196,7 +257,7 @@ export function CinemaStage({
 
             syncVideoPlayback(p);
 
-            // Direct deterministic opacity control for "EU SACRIFICO." (z-30 guaranteed visible!)
+            // 1. "EU SACRIFICO." intertitle (z-30 guaranteed visible)
             let sacOpacity = 0;
             if (p >= RUPTURE_SACRIFICE.start && p < RUPTURE_SACRIFICE.holdStart) {
               sacOpacity =
@@ -233,10 +294,65 @@ export function CinemaStage({
               sacHeading.style.transform = `scale(${sacScale.toFixed(4)})`;
             }
 
-            // Scene 03 outer-edge crimson vignette (0.280..0.390)
+            // 2. 3-Beat Black Cinema Coda (z-30 pure #000000, symmetrical to sacrifice intertitle)
+            let codaBg = 0;
+            if (p >= CODA_TIMING.backdropStart && p < CODA_TIMING.backdropFull) {
+              codaBg =
+                (p - CODA_TIMING.backdropStart) /
+                (CODA_TIMING.backdropFull - CODA_TIMING.backdropStart);
+            } else if (p >= CODA_TIMING.backdropFull) {
+              codaBg = 1;
+            }
+            codaSection.style.opacity = codaBg.toFixed(4);
+
+            applyBeatStyle(
+              beat1Ref.current,
+              beatEnvelope(
+                p,
+                CODA_TIMING.beat1.inStart,
+                CODA_TIMING.beat1.holdStart,
+                CODA_TIMING.beat1.holdEnd,
+                CODA_TIMING.beat1.outEnd
+              )
+            );
+            applyBeatStyle(
+              beat2Ref.current,
+              beatEnvelope(
+                p,
+                CODA_TIMING.beat2.inStart,
+                CODA_TIMING.beat2.holdStart,
+                CODA_TIMING.beat2.holdEnd,
+                CODA_TIMING.beat2.outEnd
+              )
+            );
+            applyBeatStyle(
+              beat3Ref.current,
+              finalBeatEnvelope(
+                p,
+                CODA_TIMING.beat3.inStart,
+                CODA_TIMING.beat3.holdStart
+              )
+            );
+
+            // Delayed "Recomeçar" link inside final 3% of scroll
+            const restartBtn = restartBtnRef.current;
+            if (restartBtn) {
+              let rOp = 0;
+              if (p >= CODA_TIMING.beat3.restartIn) {
+                rOp = Math.min(
+                  1,
+                  (p - CODA_TIMING.beat3.restartIn) /
+                    (CODA_TIMING.beat3.restartFull - CODA_TIMING.beat3.restartIn)
+                );
+              }
+              restartBtn.style.opacity = rOp.toFixed(4);
+              restartBtn.style.pointerEvents = rOp > 0.2 ? "auto" : "none";
+            }
+
+            // 3. Scene 03 outer-edge crimson vignette (0.224..0.312)
             let eclipseEdge = 0;
-            if (p >= 0.28 && p <= 0.39) {
-              const local = (p - 0.28) / 0.11;
+            if (p >= 0.224 && p <= 0.312) {
+              const local = (p - 0.224) / 0.088;
               eclipseEdge = Math.sin(local * Math.PI);
             }
             document.documentElement.style.setProperty(
@@ -249,7 +365,7 @@ export function CinemaStage({
 
             document.documentElement.style.setProperty(
               "--grain-opacity",
-              activeScene ? activeScene.grainOpacity.toFixed(3) : "0.04"
+              activeScene ? activeScene.grainOpacity.toFixed(3) : "0.0"
             );
 
             atmosphereRef.current = {
@@ -262,23 +378,14 @@ export function CinemaStage({
             }
 
             const isLight = Boolean(activeScene?.isLightPolarity);
-            const isEpilogue = activeScene?.id === "scene-09";
-            if (
-              isLight !== lastLightRef.current ||
-              isEpilogue !== lastEpilogueRef.current
-            ) {
+            if (isLight !== lastLightRef.current) {
               lastLightRef.current = isLight;
-              lastEpilogueRef.current = isEpilogue;
-              onTelemetryChange({
-                isLightPolarity: isLight,
-                isEpilogueActive: isEpilogue,
-              });
+              onTelemetryChange({ isLightPolarity: isLight });
             }
           },
         },
       });
 
-      // Normalize total timeline strictly to 1.0
       tl.set({}, {}, 1.0);
 
       VIDEO_SCENES.forEach((scene, idx) => {
@@ -288,37 +395,35 @@ export function CinemaStage({
         if (!el || !media) return;
 
         const dur = scene.scrollEnd - scene.scrollStart;
-        const fadeIn = Math.min(0.015, dur * 0.15);
-        const fadeOut = Math.min(0.014, dur * 0.14);
+        const fadeIn = Math.min(0.014, dur * 0.16);
+        const fadeOut = Math.min(0.014, dur * 0.16);
 
-        // Almost imperceptible Ken Burns (scale 1.0 -> 1.05) on continuous videos
+        // Slow subtle Ken Burns (Scene 10 uses 1.0 -> 1.04)
+        const targetScale = scene.id === "scene-10" ? 1.04 : 1.05;
         if (scene.entryStyle !== "heavy") {
           tl.fromTo(
             media,
             { scale: 1.0 },
-            { scale: 1.05, duration: dur, ease: "none" },
+            { scale: targetScale, duration: dur, ease: "none" },
             scene.scrollStart
           );
         }
 
-        // Scene entry
         if (idx === 0) {
           tl.set(el, { opacity: 1 }, 0);
         } else if (scene.entryStyle === "slash") {
-          // Clean diagonal blade cut into Act III (Black Swordsman)
           tl.set(el, { opacity: 1 }, scene.scrollStart);
           tl.fromTo(
             el,
             { clipPath: "polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)" },
             {
               clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
-              duration: 0.018,
+              duration: 0.015,
               ease: "power3.out",
             },
             scene.scrollStart
           );
         } else if (scene.entryStyle === "cut") {
-          // Clean hard emotional cut (03 Eclipse Wall & 08 White Silence)
           tl.fromTo(
             el,
             { opacity: 0 },
@@ -326,7 +431,6 @@ export function CinemaStage({
             scene.scrollStart
           );
         } else if (scene.entryStyle === "heavy") {
-          // Slight camera weight on Berserker Armor landing
           tl.fromTo(
             el,
             { opacity: 0 },
@@ -336,13 +440,13 @@ export function CinemaStage({
           tl.fromTo(
             media,
             { scale: 1.07, y: 10 },
-            { scale: 1.01, y: 0, duration: 0.025, ease: "power3.out" },
+            { scale: 1.01, y: 0, duration: 0.02, ease: "power3.out" },
             scene.scrollStart
           );
           tl.to(
             media,
-            { scale: 1.05, duration: Math.max(0.01, dur - 0.025), ease: "none" },
-            scene.scrollStart + 0.025
+            { scale: 1.05, duration: Math.max(0.01, dur - 0.02), ease: "none" },
+            scene.scrollStart + 0.02
           );
         } else {
           tl.fromTo(
@@ -353,52 +457,42 @@ export function CinemaStage({
           );
         }
 
-        // Subtitle reveal & exit
         if (copy) {
           if (idx === 0) {
             tl.to(
               copy,
-              { opacity: 0, y: -8, duration: 0.014, ease: "power2.in" },
-              scene.scrollEnd - 0.02
-            );
-          } else if (idx === VIDEO_SCENES.length - 1) {
-            tl.fromTo(
-              copy,
-              { opacity: 0, y: 12 },
-              { opacity: 1, y: 0, duration: 0.02, ease: "power2.out" },
-              scene.scrollStart + 0.016
+              { opacity: 0, y: -8, duration: 0.012, ease: "power2.in" },
+              scene.scrollEnd - 0.016
             );
           } else {
             tl.fromTo(
               copy,
               { opacity: 0, y: 10 },
-              { opacity: 1, y: 0, duration: 0.014, ease: "power2.out" },
-              scene.scrollStart + 0.012
+              { opacity: 1, y: 0, duration: 0.012, ease: "power2.out" },
+              scene.scrollStart + 0.01
             );
             tl.to(
               copy,
               { opacity: 0, duration: 0.01, ease: "power2.in" },
-              scene.scrollEnd - 0.016
+              scene.scrollEnd - 0.014
             );
           }
         }
 
-        // Scene exit (final epilogue remains open)
-        if (idx < VIDEO_SCENES.length - 1) {
-          const hardOut =
-            scene.id === "scene-02" ||
-            scene.id === "scene-04" ||
-            scene.id === "scene-07";
-          tl.to(
-            el,
-            {
-              opacity: 0,
-              duration: hardOut ? 0.004 : fadeOut,
-              ease: hardOut ? "none" : "power2.inOut",
-            },
-            scene.scrollEnd - (hardOut ? 0.004 : fadeOut)
-          );
-        }
+        // Scene exit (Scene 10 dissolves cleanly into pure black Coda)
+        const hardOut =
+          scene.id === "scene-02" ||
+          scene.id === "scene-04" ||
+          scene.id === "scene-07";
+        tl.to(
+          el,
+          {
+            opacity: 0,
+            duration: hardOut ? 0.004 : fadeOut,
+            ease: hardOut ? "none" : "power2.inOut",
+          },
+          scene.scrollEnd - (hardOut ? 0.004 : fadeOut)
+        );
       });
     }, stageRoot);
 
@@ -420,10 +514,10 @@ export function CinemaStage({
 
   return (
     <div className="relative w-full">
-      {/* 3200vh invisible scroll choreography track */}
+      {/* 4000vh invisible scroll choreography track */}
       <div
         ref={scrollTrackRef}
-        className="relative h-[3200vh] w-full"
+        className="relative h-[4000vh] w-full"
         aria-hidden="true"
       />
 
@@ -439,8 +533,6 @@ export function CinemaStage({
                 key={scene.id}
                 scene={scene}
                 initiallyVisible={index === 0}
-                isEpilogue={scene.id === "scene-09"}
-                isEpilogueActive={isEpilogueActive}
                 registerVideo={registerVideo}
               />
             ))}
@@ -448,11 +540,7 @@ export function CinemaStage({
         </div>
       </div>
 
-      {/*
-        GUARANTEED VISIBLE SILENCE RUPTURE CARD ("EU SACRIFICO.")
-        Rendered at z-30 — above ALL videos, particles (z-20), vignette (z-[21]) and grain (z-[22])!
-        Opacity is driven deterministically in ScrollTrigger onUpdate (zero GSAP stacking bugs).
-      */}
+      {/* Rupture Intertitle: "EU SACRIFICO." (z-30 guaranteed visible) */}
       <section
         ref={sacrificeRef}
         data-scene="intertitle-sacrifice"
@@ -466,6 +554,69 @@ export function CinemaStage({
         >
           {RUPTURE_SACRIFICE.text}
         </h2>
+      </section>
+
+      {/* 3-Beat Black Cinema Coda (z-30 pure #000000 — symmetrical to sacrifice intertitle) */}
+      <section
+        ref={codaRef}
+        data-scene="coda-black"
+        aria-label="Coda final"
+        className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center bg-black px-8"
+        style={{ opacity: 0 }}
+      >
+        {/* Beat 1 */}
+        <div
+          ref={beat1Ref}
+          className="absolute inset-0 flex items-center justify-center px-8 text-center will-change-transform"
+          style={{ opacity: 0 }}
+        >
+          <p className="max-w-2xl font-serif text-xl italic leading-relaxed text-[#EAE6DF]/90 md:text-3xl">
+            Ele nunca pediu para carregar tanto ferro. Nunca quis virar uma fera.
+          </p>
+        </div>
+
+        {/* Beat 2 */}
+        <div
+          ref={beat2Ref}
+          className="absolute inset-0 flex items-center justify-center px-8 text-center will-change-transform"
+          style={{ opacity: 0 }}
+        >
+          <p className="max-w-2xl font-serif text-xl italic leading-relaxed text-[#EAE6DF]/90 md:text-3xl">
+            Carrega os mortos em cada passo — e sangra em silêncio por quem ainda
+            ficou.
+          </p>
+        </div>
+
+        {/* Beat 3 — Definitive Closing (stays fixed at 100% scroll) */}
+        <div
+          ref={beat3Ref}
+          className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center will-change-transform"
+          style={{ opacity: 0 }}
+        >
+          <p className="max-w-2xl font-serif text-lg italic leading-relaxed text-[#EAE6DF]/65 md:text-2xl">
+            No fim, a maior coragem nunca foi matar monstros —
+          </p>
+          <h2
+            className="mt-5 font-display font-normal text-[#EAE6DF] tracking-[0.24em] pl-[0.24em] leading-snug"
+            style={{ fontSize: "clamp(1.35rem, 3.2vw, 2.75rem)" }}
+          >
+            FOI CONTINUAR SENDO HUMANO.
+          </h2>
+
+          <button
+            ref={restartBtnRef}
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("berserk:restart"))}
+            style={{ opacity: 0, pointerEvents: "none" }}
+            className="group mt-14 inline-flex cursor-pointer flex-col items-center gap-1.5 bg-transparent font-serif text-sm italic tracking-[0.16em] text-white/45 transition-colors duration-500 hover:text-white/95 focus:outline-none md:text-base"
+          >
+            <span>Recomeçar</span>
+            <span
+              aria-hidden="true"
+              className="h-px w-0 bg-white/75 transition-all duration-500 group-hover:w-full"
+            />
+          </button>
+        </div>
       </section>
     </div>
   );
