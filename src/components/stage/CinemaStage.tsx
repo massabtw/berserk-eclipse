@@ -4,7 +4,11 @@ import React, { useEffect, useRef } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { getActForProgress, getSceneForProgress, type SceneDefinition } from "@/lib/acts";
+import {
+  getActForProgress,
+  getSceneForProgress,
+  type SceneDefinition,
+} from "@/lib/acts";
 import { audioEngine } from "@/lib/audioEngine";
 import type { AtmosphereState } from "@/components/fx/AtmosphericCanvas";
 
@@ -14,6 +18,7 @@ export interface StageTelemetry {
   progress: number;
   actIndex: number;
   scene: SceneDefinition;
+  isIntertitle: boolean;
   isLightPolarity: boolean;
 }
 
@@ -33,13 +38,11 @@ interface CinemaStageProps {
   children?: React.ReactNode;
 }
 
-/** Smoothly blend hex colors #050505 <-> #F0EDE6 for Scene 10 polarity flip */
-function lerpColor(t: number): string {
+/** Pure #000000 <-> pure #FFFFFF polarity blend */
+function lerpBW(t: number): string {
   const c = Math.max(0, Math.min(1, t));
-  const r = Math.round(5 + (240 - 5) * c);
-  const g = Math.round(5 + (237 - 5) * c);
-  const b = Math.round(5 + (230 - 5) * c);
-  return `rgb(${r}, ${g}, ${b})`;
+  const v = Math.round(255 * c);
+  return `rgb(${v}, ${v}, ${v})`;
 }
 
 export function CinemaStage({
@@ -60,8 +63,31 @@ export function CinemaStage({
   const lastActRef = useRef(-1);
   const lastSceneIdRef = useRef("");
   const lastPolarityRef = useRef(false);
+  const lastIntertitleRef = useRef(false);
 
-  // Trigger opening aperture reveal once Preloader starts dismissing
+  // Smooth audio-reactive --bass-energy CSS custom property loop (zero React re-renders)
+  useEffect(() => {
+    let rafId = 0;
+    let smooth = 0;
+
+    const tick = () => {
+      const raw = audioEngine.getBassEnergy();
+      smooth = smooth * 0.86 + raw * 0.14;
+      document.documentElement.style.setProperty(
+        "--bass-energy",
+        smooth.toFixed(4)
+      );
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.documentElement.style.setProperty("--bass-energy", "0");
+    };
+  }, []);
+
+  // Dramatic cinematic slit opening on Scene 01 once Preloader starts dismissing
   useEffect(() => {
     if (!isEntered || !stageRootRef.current) return;
     const s1 = stageRootRef.current.querySelector<HTMLElement>(
@@ -71,13 +97,13 @@ export function CinemaStage({
       gsap.fromTo(
         s1,
         {
-          clipPath: "inset(44% 0% 44% 0%)",
-          scale: 1.09,
+          clipPath: "inset(46% 0% 46% 0%)",
+          scale: 1.08,
         },
         {
           clipPath: "inset(0% 0% 0% 0%)",
-          scale: 1.04,
-          duration: 1.35,
+          scale: 1.0,
+          duration: 1.45,
           ease: "power3.out",
           clearProps: "clipPath",
         }
@@ -85,7 +111,7 @@ export function CinemaStage({
     }
   }, [isEntered]);
 
-  // Lenis + Master ScrollTrigger + Mouse Parallax
+  // Lenis + Master 3600vh ScrollTrigger + Mouse Parallax
   useEffect(() => {
     const track = scrollTrackRef.current;
     const stageRoot = stageRootRef.current;
@@ -99,8 +125,8 @@ export function CinemaStage({
     window.scrollTo(0, 0);
 
     const lenis = new Lenis({
-      wheelMultiplier: 0.72,
-      lerp: 0.065,
+      wheelMultiplier: 0.7,
+      lerp: 0.06,
       smoothWheel: true,
     });
     lenisRef.current = lenis;
@@ -114,7 +140,7 @@ export function CinemaStage({
     gsap.ticker.add(tickerFn);
     gsap.ticker.lagSmoothing(0);
 
-    // Subtle mouse parallax — ALWAYS active regardless of reduced-motion
+    // Subtle mouse parallax — ALWAYS active
     const xTo = gsap.quickTo(parallaxEl, "x", {
       duration: 0.9,
       ease: "power3.out",
@@ -132,7 +158,6 @@ export function CinemaStage({
     };
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
 
-    // Master scrubbed timeline normalized across [0..1]
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
         defaults: { ease: "none" },
@@ -140,71 +165,86 @@ export function CinemaStage({
           trigger: track,
           start: "top top",
           end: "bottom bottom",
-          scrub: 1.4,
+          scrub: 1.3,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
             const p = Math.max(0, Math.min(1, self.progress));
 
-            // 60fps direct progress hairline update without React re-render
             if (progressBarRef.current) {
               progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
             }
 
             const activeScene = getSceneForProgress(p);
             const activeAct = getActForProgress(p);
+            const isIntertitle =
+              (p >= 0.274 && p < 0.326) || (p >= 0.6 && p < 0.638);
 
-            // Background polarity interpolation for Scene 10 (Hill of Swords)
+            // Polarity flip: SHARP cut into PURE #FFFFFF at 0.894 for Scene 10,
+            // slow nocturnal dissolve back to PURE #000000 across 0.946 -> 0.968 for Scene 11
             let polarity = 0;
-            if (p >= 0.79 && p < 0.835) {
-              polarity = (p - 0.79) / 0.045;
-            } else if (p >= 0.835 && p <= 0.892) {
+            if (p >= 0.892 && p < 0.896) {
+              polarity = (p - 0.892) / 0.004;
+            } else if (p >= 0.896 && p <= 0.946) {
               polarity = 1;
-            } else if (p > 0.892 && p <= 0.935) {
-              polarity = 1 - (p - 0.892) / 0.043;
+            } else if (p > 0.946 && p <= 0.968) {
+              polarity = 1 - (p - 0.946) / 0.022;
             }
-            bgLayer.style.backgroundColor = lerpColor(polarity);
-            const isLight = polarity > 0.52;
+            bgLayer.style.backgroundColor = lerpBW(polarity);
+            const isLight = polarity > 0.5;
 
-            // Update grain & crimson pain edge vignette CSS vars directly
+            // Film grain opacity
             document.documentElement.style.setProperty(
               "--grain-opacity",
               activeScene.grainOpacity.toFixed(3)
             );
 
-            // Crimson pulse exclusively elevated on Scene 06 (0.445..0.545)
+            // Scene 04 Eclipse bass-reactive crimson halo (0.326..0.412)
+            let eclipseHalo = 0;
+            if (p >= 0.326 && p <= 0.412) {
+              const local = (p - 0.326) / 0.086;
+              eclipseHalo = Math.sin(local * Math.PI);
+            }
+            document.documentElement.style.setProperty(
+              "--eclipse-halo",
+              eclipseHalo.toFixed(3)
+            );
+
+            // Scene 06 blood vignette pulsing with bass (0.510..0.598)
             let crimsonPulse = 0;
-            if (p >= 0.445 && p <= 0.545) {
-              const local = (p - 0.445) / 0.1;
-              crimsonPulse = Math.sin(local * Math.PI) * 0.78;
+            if (p >= 0.51 && p <= 0.598) {
+              const local = (p - 0.51) / 0.088;
+              crimsonPulse = Math.sin(local * Math.PI);
             }
             document.documentElement.style.setProperty(
               "--crimson-pulse",
               crimsonPulse.toFixed(3)
             );
 
-            // Update mutable canvas atmosphere state
+            // Particle atmosphere state
             atmosphereRef.current = {
-              mode: activeScene.atmosphere,
-              intensity: activeScene.atmosphereIntensity,
+              mode: isIntertitle ? "crimson-ash" : activeScene.atmosphere,
+              intensity: isIntertitle ? 0.6 : activeScene.atmosphereIntensity,
             };
 
-            // Trigger audio crossfade only on act boundary changes
+            // Audio crossfade at exact act boundaries
             if (activeAct !== lastActRef.current) {
               lastActRef.current = activeAct;
               audioEngine.switchToAct(activeAct);
             }
 
-            // Emit React telemetry only when discrete scene/act/polarity changes
             if (
               activeScene.id !== lastSceneIdRef.current ||
-              isLight !== lastPolarityRef.current
+              isLight !== lastPolarityRef.current ||
+              isIntertitle !== lastIntertitleRef.current
             ) {
               lastSceneIdRef.current = activeScene.id;
               lastPolarityRef.current = isLight;
+              lastIntertitleRef.current = isIntertitle;
               onTelemetryChange({
                 progress: p,
                 actIndex: activeAct,
                 scene: activeScene,
+                isIntertitle,
                 isLightPolarity: isLight,
               });
             }
@@ -212,14 +252,13 @@ export function CinemaStage({
         },
       });
 
-      // Keep total timeline strictly normalized to duration 1.0
+      // Normalize total timeline strictly to 1.0
       tl.set({}, {}, 1.0);
 
       for (const build of choreographers) {
         build(tl, stageRoot);
       }
 
-      // Refresh after images load so vertical pan heights are exact
       const imgs = stageRoot.querySelectorAll("img");
       imgs.forEach((img) => {
         if (!img.complete) {
@@ -237,10 +276,10 @@ export function CinemaStage({
       lenis.destroy();
       lenisRef.current = null;
       document.documentElement.style.setProperty("--crimson-pulse", "0");
+      document.documentElement.style.setProperty("--eclipse-halo", "0");
     };
   }, [atmosphereRef, choreographers, lenisRef, onTelemetryChange, progressBarRef]);
 
-  // Attach restart handler via custom DOM event so Scene 11 button stays decoupled
   useEffect(() => {
     const handler = () => onRestart();
     window.addEventListener("berserk:restart", handler);
@@ -249,17 +288,17 @@ export function CinemaStage({
 
   return (
     <div className="relative w-full">
-      {/* 3200vh invisible scroll choreography track */}
+      {/* 3600vh invisible scroll choreography track */}
       <div
         ref={scrollTrackRef}
-        className="relative h-[3200vh] w-full"
+        className="relative h-[3600vh] w-full"
         aria-hidden="true"
       />
 
-      {/* Fixed full-viewport exhibition stage */}
+      {/* Fixed full-viewport exhibition stage — pure #000000 base */}
       <div
         ref={bgLayerRef}
-        className="fixed inset-0 z-10 overflow-hidden bg-[#050505]"
+        className="fixed inset-0 z-10 overflow-hidden bg-black"
       >
         <div
           ref={parallaxRef}

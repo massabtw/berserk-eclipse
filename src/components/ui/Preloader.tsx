@@ -151,7 +151,7 @@ export function Preloader({ onEnter, onDismissComplete }: PreloaderProps) {
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#050505] select-none overflow-hidden"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black select-none overflow-hidden"
       role="dialog"
       aria-label="Abertura — Berserk: A Espiral do Eclipse"
     >
@@ -166,7 +166,7 @@ export function Preloader({ onEnter, onDismissComplete }: PreloaderProps) {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(circle at 50% 45%, rgba(158, 18, 18, 0.08) 0%, rgba(5, 5, 5, 0) 48%, rgba(0, 0, 0, 0.82) 100%)",
+            "radial-gradient(circle at 50% 45%, rgba(158, 18, 18, 0.08) 0%, rgba(0, 0, 0, 0) 48%, rgba(0, 0, 0, 0.85) 100%)",
         }}
       />
 

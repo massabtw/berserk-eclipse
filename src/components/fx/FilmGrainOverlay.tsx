@@ -60,7 +60,12 @@ export function FilmGrainOverlay() {
           const oy = -((Math.random() * TILE_SIZE) | 0);
           ctx.translate(ox, oy);
           ctx.fillStyle = pattern;
-          ctx.fillRect(-ox, -oy, canvas.width + TILE_SIZE, canvas.height + TILE_SIZE);
+          ctx.fillRect(
+            -ox,
+            -oy,
+            canvas.width + TILE_SIZE,
+            canvas.height + TILE_SIZE
+          );
           ctx.restore();
         }
       }
@@ -84,14 +89,23 @@ export function FilmGrainOverlay() {
         style={{ opacity: "var(--grain-opacity, 0.075)" }}
       />
 
-      {/* Subtle crimson pain edge vignette (Scene 06) — strictly no white flash */}
+      {/* Scene 04 Eclipse bass-reactive crimson edge halo */}
       <div
         aria-hidden="true"
-        className="crimson-vignette-layer pointer-events-none fixed inset-0 z-[25]"
+        className="eclipse-halo-layer pointer-events-none fixed inset-0 z-[24]"
         style={{
           background:
-            "radial-gradient(ellipse at 50% 50%, rgba(158, 18, 18, 0) 46%, rgba(120, 10, 10, 0.36) 78%, rgba(158, 18, 18, 0.72) 100%)",
-          opacity: "var(--crimson-pulse, 0)",
+            "radial-gradient(ellipse at 50% 34%, rgba(200, 25, 25, 0) 42%, rgba(168, 20, 20, 0.28) 76%, rgba(200, 25, 25, 0.58) 100%)",
+        }}
+      />
+
+      {/* Scene 06 Blood vignette pulsing organically with AnalyserNode bass */}
+      <div
+        aria-hidden="true"
+        className="crimson-blood-vignette pointer-events-none fixed inset-0 z-[25]"
+        style={{
+          background:
+            "radial-gradient(ellipse at 50% 50%, rgba(158, 18, 18, 0) 38%, rgba(130, 10, 10, 0.44) 74%, rgba(185, 16, 16, 0.85) 100%)",
         }}
       />
     </>

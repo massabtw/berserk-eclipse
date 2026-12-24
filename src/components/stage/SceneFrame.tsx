@@ -1,198 +1,227 @@
 "use client";
 
 import React from "react";
-import type { SceneDefinition } from "@/lib/acts";
 
-interface SceneFrameProps {
-  scene: SceneDefinition;
-  /** Optional override slot rendered above or beside the artwork */
-  children?: React.ReactNode;
-  /** Optional atmospheric backdrop glow behind artwork (e.g., Scene 08 Brand) */
-  backdropGlow?: React.ReactNode;
-  /** Initial opacity class for frame 0 visibility (Scene 01 starts visible) */
+interface WidescreenFrameProps {
+  id: string;
+  label: string;
+  src: string;
+  alt: string;
+  objectPosition?: string;
+  imgFilter?: string;
+  vignette?: "default" | "eclipse" | "none";
   initiallyVisible?: boolean;
-  /** Priority loading for opening scenes */
   priority?: boolean;
-  /** Ref handle for the outer scene wrapper */
-  className?: string;
+  children?: React.ReactNode;
 }
 
 /**
- * Pixel-respecting manga framing engine:
- * - widescreen: full-viewport object-cover with Ken Burns container & edge vignette
- * - vertical-pan: tall feathered manga column moving smoothly on Y axis
- * - monolith: crisp asymmetric gallery engraving plate (h-[82vh..86vh], object-contain)
- * - polarity-white: seamless mix-blend-multiply engraving over #F0EDE6 snow backdrop
+ * Full-bleed 100vw x 100vh cinema plate (01, 03, 04).
  */
-export function SceneFrame({
-  scene,
-  children,
-  backdropGlow,
+export function WidescreenFrame({
+  id,
+  label,
+  src,
+  alt,
+  objectPosition = "50% 50%",
+  imgFilter,
+  vignette = "default",
   initiallyVisible = false,
   priority = false,
-  className = "",
-}: SceneFrameProps) {
-  const baseVisibility = initiallyVisible
-    ? "opacity-100"
-    : "opacity-0 pointer-events-none";
-
-  if (scene.mode === "widescreen") {
-    return (
-      <section
-        data-scene={scene.id}
-        className={`fixed inset-0 flex items-center justify-center overflow-hidden ${baseVisibility} ${className}`}
-        aria-label={`Cena ${scene.number}`}
+  children,
+}: WidescreenFrameProps) {
+  return (
+    <section
+      data-scene={id}
+      className={`fixed inset-0 flex items-center justify-center overflow-hidden bg-black ${
+        initiallyVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+      }`}
+      aria-label={label}
+    >
+      <div
+        data-media-inner
+        className="relative h-full w-full will-change-transform"
       >
-        <div
-          data-media-inner
-          className="relative h-full w-full will-change-transform"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={scene.src}
-            alt={scene.alt}
-            loading={priority ? "eager" : "lazy"}
-            decoding={priority ? "sync" : "async"}
-            draggable={false}
-            className="h-full w-full object-cover select-none"
-            style={{
-              objectPosition: scene.objectPosition || "50% 50%",
-            }}
-          />
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt={alt}
+          loading={priority ? "eager" : "lazy"}
+          decoding={priority ? "sync" : "async"}
+          draggable={false}
+          className="h-full w-full object-cover select-none"
+          style={{
+            objectPosition,
+            filter: imgFilter,
+          }}
+        />
+      </div>
 
-        {/* Deep subtle museum edge vignette */}
+      {vignette === "eclipse" && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              scene.id === "scene-04"
-                ? "radial-gradient(ellipse at 50% 35%, rgba(5,5,5,0.08) 0%, rgba(5,5,5,0.52) 68%, rgba(5,5,5,0.92) 100%)"
-                : "radial-gradient(ellipse at 50% 50%, rgba(5,5,5,0) 38%, rgba(5,5,5,0.45) 78%, rgba(5,5,5,0.88) 100%)",
+              "radial-gradient(ellipse at 50% 24%, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.48) 64%, rgba(0,0,0,0.96) 100%)",
           }}
         />
+      )}
 
-        {children}
-      </section>
-    );
-  }
-
-  if (scene.mode === "vertical-pan") {
-    return (
-      <section
-        data-scene={scene.id}
-        className={`fixed inset-0 flex items-center justify-center overflow-hidden ${baseVisibility} ${className}`}
-        aria-label={`Cena ${scene.number}`}
-      >
-        <div className="relative flex h-full w-full items-start justify-center overflow-hidden">
-          {backdropGlow}
-          <div
-            data-pan-inner
-            className="vertical-pan-mask relative w-[min(86vw,780px)] shrink-0 will-change-transform"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={scene.src}
-              alt={scene.alt}
-              loading={priority ? "eager" : "lazy"}
-              decoding="async"
-              draggable={false}
-              className="block h-auto w-full max-w-none select-none"
-            />
-          </div>
-        </div>
-
-        {/* Soft top & bottom abyss fade so vertical artwork dissolves into #050505 */}
+      {vignette === "default" && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#050505] via-[#050505]/40 to-transparent"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 42%, rgba(0,0,0,0.42) 80%, rgba(0,0,0,0.88) 100%)",
+          }}
         />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#050505] via-[#050505]/45 to-transparent"
-        />
+      )}
 
-        {children}
-      </section>
-    );
-  }
+      {children}
+    </section>
+  );
+}
 
-  if (scene.mode === "polarity-white") {
-    return (
-      <section
-        data-scene={scene.id}
-        className={`fixed inset-0 flex items-center justify-center overflow-hidden ${baseVisibility} ${className}`}
-        aria-label={`Cena ${scene.number}`}
-      >
+interface ScreenPanFrameProps {
+  id: string;
+  label: string;
+  src: string;
+  alt: string;
+  widthClass?: string;
+  imgFilter?: string;
+  backdrop?: React.ReactNode;
+  priority?: boolean;
+  children?: React.ReactNode;
+}
+
+/**
+ * Pure-black screen-blended vertical pan (02, 08).
+ * mix-blend-mode: screen dissolves black manga ink 100% into pure #000000.
+ */
+export function ScreenPanFrame({
+  id,
+  label,
+  src,
+  alt,
+  widthClass = "w-[78vw] max-w-[1150px]",
+  imgFilter = "contrast(1.18)",
+  backdrop,
+  priority = false,
+  children,
+}: ScreenPanFrameProps) {
+  return (
+    <section
+      data-scene={id}
+      className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-black opacity-0"
+      aria-label={label}
+    >
+      {backdrop}
+
+      <div className="relative flex h-full w-full items-start justify-center overflow-hidden">
         <div
-          data-media-inner
-          className="relative flex h-full w-full items-center justify-center px-6 will-change-transform"
+          data-pan-inner
+          className={`feather-x-wide relative shrink-0 will-change-transform mix-blend-screen ${widthClass}`}
         >
-          {/* mix-blend-multiply fuses the white snow paper invisibly into #F0EDE6 */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={scene.src}
-            alt={scene.alt}
+            src={src}
+            alt={alt}
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
+            draggable={false}
+            className="block h-auto w-full max-w-none select-none"
+            style={{ filter: imgFilter }}
+          />
+        </div>
+      </div>
+
+      {/* Soft top & bottom black fade */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black via-black/45 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black via-black/50 to-transparent"
+      />
+
+      {children}
+    </section>
+  );
+}
+
+interface WideEchoPanFrameProps {
+  id: string;
+  label: string;
+  src: string;
+  alt: string;
+  widthClass?: string;
+  children?: React.ReactNode;
+}
+
+/**
+ * Monumental full-width vertical pan with blurred atmospheric echo behind (05, 06).
+ * Eliminates the narrow floating-strip feel across wide monitors.
+ */
+export function WideEchoPanFrame({
+  id,
+  label,
+  src,
+  alt,
+  widthClass = "w-[86vw] max-w-[1250px]",
+  children,
+}: WideEchoPanFrameProps) {
+  return (
+    <section
+      data-scene={id}
+      className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-black opacity-0"
+      aria-label={label}
+    >
+      {/* Full-bleed blurred dark atmospheric echo filling 100% of widescreen monitors */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className="h-full w-full scale-110 object-cover opacity-25 blur-3xl select-none"
+        />
+        <div className="absolute inset-0 bg-black/55" />
+      </div>
+
+      {/* Monumental centered vertical pan with wide soft lateral dissolution */}
+      <div className="relative z-10 flex h-full w-full items-start justify-center overflow-hidden">
+        <div
+          data-pan-inner
+          className={`feather-x-soft relative shrink-0 will-change-transform ${widthClass}`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src}
+            alt={alt}
             loading="lazy"
             decoding="async"
             draggable={false}
-            className="h-[82vh] w-auto max-w-[88vw] object-contain mix-blend-multiply select-none md:h-[88vh]"
+            className="block h-auto w-full max-w-none select-none"
           />
         </div>
-
-        {children}
-      </section>
-    );
-  }
-
-  // Monolith editorial gallery mode
-  const isRight = scene.align === "right";
-  const isCenter = scene.align === "center";
-
-  return (
-    <section
-      data-scene={scene.id}
-      className={`fixed inset-0 flex items-center justify-center overflow-hidden px-6 md:px-14 lg:px-20 ${baseVisibility} ${className}`}
-      aria-label={`Cena ${scene.number}`}
-    >
-      <div
-        className={`relative grid h-full w-full max-w-[1440px] items-center gap-8 md:gap-14 ${
-          isCenter
-            ? "grid-cols-1 place-items-center"
-            : "grid-cols-1 md:grid-cols-12"
-        }`}
-      >
-        {/* Artwork plate */}
-        <div
-          data-media-inner
-          className={`flex items-center justify-center will-change-transform ${
-            isCenter
-              ? "col-span-1"
-              : isRight
-                ? "order-1 md:order-2 md:col-span-6 md:justify-end"
-                : "order-1 md:col-span-6 md:justify-start"
-          }`}
-        >
-          <div
-            data-plate-box
-            className="relative border border-white/10 bg-[#050505] shadow-[0_32px_90px_rgba(0,0,0,0.85)]"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={scene.src}
-              alt={scene.alt}
-              loading="lazy"
-              decoding="async"
-              draggable={false}
-              className="block h-[54vh] w-auto max-w-[84vw] object-contain select-none md:h-[82vh] md:max-w-[44vw] lg:h-[86vh]"
-            />
-          </div>
-        </div>
-
-        {/* Negative space typography column */}
-        {children}
       </div>
+
+      {/* Top & bottom deep dissolves */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-28 bg-gradient-to-b from-black via-black/40 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-32 bg-gradient-to-t from-black via-black/45 to-transparent"
+      />
+
+      {children}
     </section>
   );
 }

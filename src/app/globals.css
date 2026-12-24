@@ -7,14 +7,17 @@
 }
 
 :root {
-  --abyss: #050505;
+  --abyss: #000000;
   --ink-light: #eae6df;
+  --bone: #f2efe9;
   --steel: #7a7670;
-  --sacrifice: #9e1212;
-  --snow: #f0ede6;
+  --sacrifice: #c81919;
+  --snow: #ffffff;
   --ink-dark: #0a0a0a;
   --grain-opacity: 0.075;
   --crimson-pulse: 0;
+  --eclipse-halo: 0;
+  --bass-energy: 0;
 }
 
 html,
@@ -55,8 +58,8 @@ body::-webkit-scrollbar {
     opacity: 0.92;
   }
   50% {
-    filter: drop-shadow(0 0 22px rgba(158, 18, 18, 0.85))
-      drop-shadow(0 0 42px rgba(158, 18, 18, 0.4));
+    filter: drop-shadow(0 0 22px rgba(200, 25, 25, 0.85))
+      drop-shadow(0 0 42px rgba(158, 18, 18, 0.42));
     opacity: 1;
   }
 }
@@ -83,41 +86,139 @@ body::-webkit-scrollbar {
   animation: brand-pulse 3.2s ease-in-out infinite 1.8s;
 }
 
-/* Crimson edge vignette breathing on Scene 06 — strictly no white flash */
-@keyframes crimson-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: calc(var(--crimson-pulse, 0) * 0.72);
-  }
-  50% {
-    transform: scale(1.03);
-    opacity: calc(var(--crimson-pulse, 0) * 1.0);
-  }
-}
-
-.crimson-vignette-layer {
-  animation: crimson-breathe 2.6s ease-in-out infinite;
-}
-
-/* Soft horizontal feather mask for vertical manga pan columns */
-.vertical-pan-mask {
+/* Edge feathering masks — eliminate rectangular image boundaries cleanly */
+.feather-x-wide {
   -webkit-mask-image: linear-gradient(
-    to right,
+    90deg,
     transparent 0%,
-    rgba(0, 0, 0, 0.55) 7%,
-    #000 15%,
-    #000 85%,
-    rgba(0, 0, 0, 0.55) 93%,
+    #000 12%,
+    #000 88%,
     transparent 100%
   );
   mask-image: linear-gradient(
-    to right,
+    90deg,
     transparent 0%,
-    rgba(0, 0, 0, 0.55) 7%,
-    #000 15%,
-    #000 85%,
-    rgba(0, 0, 0, 0.55) 93%,
+    #000 12%,
+    #000 88%,
     transparent 100%
   );
+}
+
+.feather-x-soft {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.55) 9%,
+    #000 18%,
+    #000 82%,
+    rgba(0, 0, 0, 0.55) 91%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.55) 9%,
+    #000 18%,
+    #000 82%,
+    rgba(0, 0, 0, 0.55) 91%,
+    transparent 100%
+  );
+}
+
+.feather-bottom-soft {
+  -webkit-mask-image: linear-gradient(
+    to top,
+    transparent 0%,
+    #000 8%,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to top,
+    transparent 0%,
+    #000 8%,
+    #000 100%
+  );
+}
+
+.feather-all-edges {
+  -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      #000 14%,
+      #000 86%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 12%,
+      #000 88%,
+      transparent 100%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      #000 14%,
+      #000 86%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 12%,
+      #000 88%,
+      transparent 100%
+    );
+  mask-composite: intersect;
+}
+
+/* Smooth horizontal feather for Hill of Swords over pure #FFFFFF */
+.feather-snow-edges {
+  -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      #000 10%,
+      #000 90%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 9%,
+      #000 94%,
+      transparent 100%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      #000 10%,
+      #000 90%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 9%,
+      #000 94%,
+      transparent 100%
+    );
+  mask-composite: intersect;
+}
+
+/* Crimson edge glow driven smoothly by AnalyserNode bass energy */
+.eclipse-halo-layer {
+  opacity: calc(var(--eclipse-halo, 0) * (0.35 + var(--bass-energy, 0) * 0.55));
+}
+
+.crimson-blood-vignette {
+  opacity: calc(var(--crimson-pulse, 0) * (0.55 + var(--bass-energy, 0) * 0.65));
+}
+
+/* Subtle breathing glow for "EU SACRIFICO." silence intertitle */
+.sacrifice-glow {
+  text-shadow:
+    0 0 24px rgba(200, 25, 25, 0.52),
+    0 0 68px rgba(158, 18, 18, 0.34);
 }

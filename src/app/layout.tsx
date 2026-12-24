@@ -40,7 +40,7 @@ export default function RootLayout({
       lang="pt-BR"
       className={`${cinzel.variable} ${cormorant.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="bg-[#050505] text-[#EAE6DF] antialiased selection:bg-[#9E1212] selection:text-[#EAE6DF] overflow-x-hidden">
+      <body className="bg-black text-[#EAE6DF] antialiased selection:bg-[#9E1212] selection:text-[#EAE6DF] overflow-x-hidden">
         {children}
       </body>
     </html>
