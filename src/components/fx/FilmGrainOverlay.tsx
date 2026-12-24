@@ -4,8 +4,11 @@ import React, { useEffect, useRef } from "react";
 
 const TILE_SIZE = 256;
 const TILE_COUNT = 4;
-const FPS_INTERVAL = 1000 / 18;
+const FPS_INTERVAL = 1000 / 16;
 
+/**
+ * Pure, understated 35mm monochrome grain — no artificial neon overlays.
+ */
 export function FilmGrainOverlay() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -15,7 +18,6 @@ export function FilmGrainOverlay() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Pre-generate 4 lightweight monochrome 35mm noise tiles
     const tiles: HTMLCanvasElement[] = [];
     for (let t = 0; t < TILE_COUNT; t++) {
       const tile = document.createElement("canvas");
@@ -80,34 +82,11 @@ export function FilmGrainOverlay() {
   }, []);
 
   return (
-    <>
-      {/* 35mm film grain layer — intensity driven by --grain-opacity */}
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-30 h-full w-full mix-blend-overlay"
-        style={{ opacity: "var(--grain-opacity, 0.075)" }}
-      />
-
-      {/* Scene 04 Eclipse bass-reactive crimson edge halo */}
-      <div
-        aria-hidden="true"
-        className="eclipse-halo-layer pointer-events-none fixed inset-0 z-[24]"
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 34%, rgba(200, 25, 25, 0) 42%, rgba(168, 20, 20, 0.28) 76%, rgba(200, 25, 25, 0.58) 100%)",
-        }}
-      />
-
-      {/* Scene 06 Blood vignette pulsing organically with AnalyserNode bass */}
-      <div
-        aria-hidden="true"
-        className="crimson-blood-vignette pointer-events-none fixed inset-0 z-[25]"
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 50%, rgba(158, 18, 18, 0) 38%, rgba(130, 10, 10, 0.44) 74%, rgba(185, 16, 16, 0.85) 100%)",
-        }}
-      />
-    </>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-30 h-full w-full mix-blend-overlay"
+      style={{ opacity: "var(--grain-opacity, 0.055)" }}
+    />
   );
 }

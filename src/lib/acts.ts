@@ -1,22 +1,13 @@
-export type FramingMode =
-  | "widescreen"
-  | "vertical-pan"
-  | "serigraphy"
-  | "polarity-white"
-  | "letterbox";
-
 export type AtmosphereMode =
-  | "embers-gold"
-  | "snow-dark"
-  | "crimson-ash"
-  | "rage-sparks"
-  | "snow-light"
-  | "moon-dust";
+  | "rain-fine"
+  | "feathers-soft"
+  | "ash-edges"
+  | "embers-edges"
+  | "petals-subtle"
+  | "none";
 
 export interface ActDefinition {
   index: number;
-  roman: string;
-  label: string;
   title: string;
   trackSrc: string;
   trackTitle: string;
@@ -27,247 +18,203 @@ export interface ActDefinition {
   scrollEnd: number;
 }
 
-export interface SceneDefinition {
+export interface VideoSceneDefinition {
   id: string;
-  number: string;
   actIndex: number;
   src: string;
-  alt: string;
-  mode: FramingMode;
-  kicker?: string;
-  title?: string;
-  epigraph?: string;
+  label: string;
+  playbackRate: number;
   scrollStart: number;
   scrollEnd: number;
+  subtitle?: string;
   atmosphere: AtmosphereMode;
-  atmosphereIntensity: number;
   grainOpacity: number;
   isLightPolarity?: boolean;
+  entryStyle?: "slit" | "cut" | "slash" | "heavy";
 }
 
 /**
- * 4 orchestral movements synced to exact emotional rupture cues across 3600vh:
- * - Act I starts at 0.000 (Bonfire)
- * - Act II starts at 0.274 ("EU SACRIFICO." silence intertitle)
- * - Act III starts at 0.600 (Diagonal blade slash)
- * - Act IV starts at 0.894 (Pure #FFFFFF Hill of Swords cut)
+ * 4 orchestral movements synced to exact emotional boundaries across 3400vh.
+ * Audio volumes and startOffsets preserved from measured ffmpeg analysis.
  */
 export const ACTS: ActDefinition[] = [
   {
     index: 0,
-    roman: "I",
-    label: "ATO I // O SONHO",
-    title: "O SONHO",
+    title: "O Sonho",
     trackSrc: "/audio/01-lamour-impitoyable.mp3",
     trackTitle: "L'Amour Impitoyable",
     composer: "Shiro Sagisu",
     startOffset: 0.6,
     volume: 0.78,
     scrollStart: 0.0,
-    scrollEnd: 0.274,
+    scrollEnd: 0.275,
   },
   {
     index: 1,
-    roman: "II",
-    label: "ATO II // O ECLIPSE",
-    title: "O ECLIPSE",
+    title: "O Eclipse",
     trackSrc: "/audio/02-blood-and-guts.mp3",
     trackTitle: "Blood and Guts",
     composer: "Shiro Sagisu",
     startOffset: 0.5,
     volume: 0.9,
-    scrollStart: 0.274,
-    scrollEnd: 0.6,
+    scrollStart: 0.275,
+    scrollEnd: 0.518,
   },
   {
     index: 2,
-    roman: "III",
-    label: "ATO III // A FÚRIA",
-    title: "A FÚRIA",
+    title: "A Fúria",
     trackSrc: "/audio/03-my-brother.mp3",
-    trackTitle: "My Brother (Definitive)",
+    trackTitle: "My Brother",
     composer: "Shiro Sagisu",
     startOffset: 0.0,
     volume: 0.44,
-    scrollStart: 0.6,
-    scrollEnd: 0.894,
+    scrollStart: 0.518,
+    scrollEnd: 0.805,
   },
   {
     index: 3,
-    roman: "IV",
-    label: "ATO IV // O LUTADOR",
-    title: "O LUTADOR",
+    title: "O Lutador",
     trackSrc: "/audio/04-guts-theme.mp3",
     trackTitle: "Guts' Theme",
     composer: "Susumu Hirasawa",
     startOffset: 0.8,
     volume: 0.88,
-    scrollStart: 0.894,
+    scrollStart: 0.805,
     scrollEnd: 1.0,
   },
 ];
 
-export const SCENES: SceneDefinition[] = [
+export const RUPTURE_SACRIFICE = {
+  start: 0.275,
+  end: 0.328,
+  text: "EU SACRIFICO.",
+};
+
+export const VIDEO_SCENES: VideoSceneDefinition[] = [
   {
     id: "scene-01",
-    number: "01",
     actIndex: 0,
-    src: "/media/01-bonfire.jpg",
-    alt: "Guts sentado sob a árvore sob o céu estrelado na Fogueira dos Sonhos",
-    mode: "widescreen",
-    kicker: "ATO I // O SONHO",
-    title: "O SONHO",
-    epigraph: "Cada faísca carrega uma promessa que a noite vai cobrar.",
+    src: "/media/01-hooded-rain.mp4",
+    label: "Guts encapuzado sob a chuva",
+    playbackRate: 0.85,
     scrollStart: 0.0,
-    scrollEnd: 0.088,
-    atmosphere: "embers-gold",
-    atmosphereIntensity: 1.0,
-    grainOpacity: 0.075,
+    scrollEnd: 0.095,
+    subtitle: "Houve um tempo em que carregar uma espada ainda parecia escolha.",
+    atmosphere: "rain-fine",
+    grainOpacity: 0.055,
+    entryStyle: "slit",
   },
   {
     id: "scene-02",
-    number: "02",
     actIndex: 0,
-    src: "/media/02-castle.jpg",
-    alt: "Griffith jovem sobre uma pilha de corpos olhando para o castelo no abismo negro",
-    mode: "vertical-pan",
-    epigraph: "Quantos degraus de ossos sustentam um reino?",
-    scrollStart: 0.092,
-    scrollEnd: 0.184,
-    atmosphere: "embers-gold",
-    atmosphereIntensity: 0.55,
-    grainOpacity: 0.075,
+    src: "/media/02-griffith-dream.mp4",
+    label: "Griffith sob céu claro com penas",
+    playbackRate: 0.58,
+    scrollStart: 0.098,
+    scrollEnd: 0.186,
+    subtitle: "A pureza de um sonho esconde o preço que ele vai exigir.",
+    atmosphere: "feathers-soft",
+    grainOpacity: 0.045,
   },
   {
     id: "scene-03",
-    number: "03",
     actIndex: 0,
-    src: "/media/03-snow-duel.jpg",
-    alt: "Duelo final na neve entre Griffith e Guts com o clarão da lâmina",
-    mode: "widescreen",
-    epigraph: "Ninguém pertence ao sonho de outro homem.",
-    scrollStart: 0.188,
-    scrollEnd: 0.27,
-    atmosphere: "snow-dark",
-    atmosphereIntensity: 1.05,
-    grainOpacity: 0.07,
+    src: "/media/03-behelit-omen.mp4",
+    label: "Presságio do Behelit",
+    playbackRate: 0.62,
+    scrollStart: 0.189,
+    scrollEnd: 0.272,
+    atmosphere: "none",
+    grainOpacity: 0.06,
   },
   {
     id: "scene-04",
-    number: "04",
     actIndex: 1,
-    src: "/media/04-eclipse-color.jpg",
-    alt: "O Eclipse colorido com o Sol Negro sobre os Apóstolos em círculo",
-    mode: "widescreen",
-    kicker: "ATO II // O ECLIPSE",
-    title: "O ECLIPSE",
-    scrollStart: 0.326,
-    scrollEnd: 0.412,
-    atmosphere: "crimson-ash",
-    atmosphereIntensity: 1.35,
-    grainOpacity: 0.17,
+    src: "/media/04-femto-eclipse.mp4",
+    label: "Femto diante do Eclipse",
+    playbackRate: 0.78,
+    scrollStart: 0.328,
+    scrollEnd: 0.422,
+    subtitle: "Ele vendeu todos que o amavam por um par de asas.",
+    atmosphere: "ash-edges",
+    grainOpacity: 0.07,
+    entryStyle: "cut",
   },
   {
     id: "scene-05",
-    number: "05",
     actIndex: 1,
-    src: "/media/05-femto.jpg",
-    alt: "Femto emergindo sob os dedos gigantes da Mão de Deus e o Sol Negro",
-    mode: "vertical-pan",
-    scrollStart: 0.416,
-    scrollEnd: 0.506,
-    atmosphere: "crimson-ash",
-    atmosphereIntensity: 1.15,
-    grainOpacity: 0.11,
+    src: "/media/05-eclipse-blood.mp4",
+    label: "Guts banhado em sangue no Eclipse",
+    playbackRate: 0.8,
+    scrollStart: 0.425,
+    scrollEnd: 0.515,
+    subtitle: "E deixou um único homem vivo para testemunhar.",
+    atmosphere: "none",
+    grainOpacity: 0.065,
   },
   {
     id: "scene-06",
-    number: "06",
-    actIndex: 1,
-    src: "/media/06-guts-eclipse.jpg",
-    alt: "Guts mutilado cercado pelos Apóstolos sob a sombra da Mão de Deus",
-    mode: "vertical-pan",
-    scrollStart: 0.51,
-    scrollEnd: 0.598,
-    atmosphere: "crimson-ash",
-    atmosphereIntensity: 1.4,
-    grainOpacity: 0.12,
+    actIndex: 2,
+    src: "/media/06-black-swordsman-rain.mp4",
+    label: "O Espadachim Negro na chuva",
+    playbackRate: 0.62,
+    scrollStart: 0.518,
+    scrollEnd: 0.61,
+    subtitle:
+      "Ódio é o lugar onde vão os homens que não conseguem encarar a própria tristeza.",
+    atmosphere: "rain-fine",
+    grainOpacity: 0.06,
+    entryStyle: "slash",
   },
   {
     id: "scene-07",
-    number: "07",
     actIndex: 2,
-    src: "/media/07-black-swordsman.jpg",
-    alt: "O Espadachim Negro apoiado na Dragonslayer em serigrafia carmesim",
-    mode: "serigraphy",
-    kicker: "ATO III // A FÚRIA",
-    title: "O ESPADACHIM NEGRO",
-    epigraph:
-      "Ódio é o lugar onde vão os homens que não conseguem encarar a própria tristeza.",
-    scrollStart: 0.638,
-    scrollEnd: 0.722,
-    atmosphere: "rage-sparks",
-    atmosphereIntensity: 0.85,
-    grainOpacity: 0.085,
+    src: "/media/07-berserker-armor.mp4",
+    label: "Armadura Berserker",
+    playbackRate: 0.88,
+    scrollStart: 0.613,
+    scrollEnd: 0.708,
+    subtitle: "Para vencer monstros, ele vestiu a própria condenação.",
+    atmosphere: "none",
+    grainOpacity: 0.065,
+    entryStyle: "heavy",
   },
   {
     id: "scene-08",
-    number: "08",
     actIndex: 2,
-    src: "/media/08-giant-brand.jpg",
-    alt: "Guts de costas sobre as ruínas encarando a Marca do Sacrifício gigante em chamas",
-    mode: "vertical-pan",
-    scrollStart: 0.726,
-    scrollEnd: 0.81,
-    atmosphere: "crimson-ash",
-    atmosphereIntensity: 1.25,
-    grainOpacity: 0.09,
+    src: "/media/08-berserker-rage.mp4",
+    label: "A Fúria no campo vermelho",
+    playbackRate: 0.82,
+    scrollStart: 0.711,
+    scrollEnd: 0.802,
+    atmosphere: "embers-edges",
+    grainOpacity: 0.07,
   },
   {
     id: "scene-09",
-    number: "09",
-    actIndex: 2,
-    src: "/media/09-berserker-armor.jpg",
-    alt: "Guts agachado trajando a Armadura Berserker em serigrafia vermelho-fúria",
-    mode: "serigraphy",
-    epigraph: "Para vencer monstros, ele vestiu a própria condenação.",
-    scrollStart: 0.814,
-    scrollEnd: 0.892,
-    atmosphere: "rage-sparks",
-    atmosphereIntensity: 1.9,
-    grainOpacity: 0.105,
+    actIndex: 3,
+    src: "/media/09-white-silence.mp4",
+    label: "Silêncio branco em nanquim",
+    playbackRate: 0.8,
+    scrollStart: 0.805,
+    scrollEnd: 0.9,
+    subtitle: "Depois de toda a fúria, só resta o silêncio de quem sobreviveu.",
+    atmosphere: "none",
+    grainOpacity: 0.04,
+    isLightPolarity: true,
+    entryStyle: "cut",
   },
   {
     id: "scene-10",
-    number: "10",
     actIndex: 3,
-    src: "/media/10-hill-of-swords.jpg",
-    alt: "Guts caminhando sozinho pela Colina das Espadas coberta de neve",
-    mode: "polarity-white",
-    kicker: "ATO IV // O LUTADOR",
-    title: "A COLINA DAS ESPADAS",
-    scrollStart: 0.894,
-    scrollEnd: 0.946,
-    atmosphere: "snow-light",
-    atmosphereIntensity: 1.0,
-    grainOpacity: 0.04,
-    isLightPolarity: true,
-  },
-  {
-    id: "scene-11",
-    number: "11",
-    actIndex: 3,
-    src: "/media/11-moon-epilogue.jpg",
-    alt: "Guts deitado sobre o tronco olhando para a lua crescente no céu noturno",
-    mode: "letterbox",
-    kicker: "EPÍLOGO",
-    title: "O LUTADOR",
-    epigraph: "Ele sangra. Ele cai. E continua lutando.",
-    scrollStart: 0.95,
+    src: "/media/10-flower-epilogue.mp4",
+    label: "A flor no horizonte",
+    playbackRate: 0.82,
+    scrollStart: 0.904,
     scrollEnd: 1.0,
-    atmosphere: "moon-dust",
-    atmosphereIntensity: 0.85,
-    grainOpacity: 0.065,
+    subtitle: "Ele sangra. Ele cai. E continua lutando.",
+    atmosphere: "petals-subtle",
+    grainOpacity: 0.045,
   },
 ];
 
@@ -279,18 +226,20 @@ export function getActForProgress(progress: number): number {
   return 0;
 }
 
-export function getSceneForProgress(progress: number): SceneDefinition {
+export function getSceneForProgress(progress: number): VideoSceneDefinition | null {
   const p = Math.max(0, Math.min(1, progress));
-  for (const s of SCENES) {
+  if (p >= RUPTURE_SACRIFICE.start && p < RUPTURE_SACRIFICE.end) {
+    return null;
+  }
+  for (const s of VIDEO_SCENES) {
     if (p >= s.scrollStart && p <= s.scrollEnd) {
       return s;
     }
   }
-  // During black breath gaps or intertitles, return the upcoming scene metadata cleanly
-  for (const s of SCENES) {
+  for (const s of VIDEO_SCENES) {
     if (p < s.scrollStart) {
       return s;
     }
   }
-  return SCENES[SCENES.length - 1];
+  return VIDEO_SCENES[VIDEO_SCENES.length - 1];
 }

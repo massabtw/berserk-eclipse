@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import type Lenis from "lenis";
-import { SCENES } from "@/lib/acts";
+import { VIDEO_SCENES } from "@/lib/acts";
 import { audioEngine } from "@/lib/audioEngine";
 import { Preloader } from "@/components/ui/Preloader";
 import { MinimalHud } from "@/components/ui/MinimalHud";
@@ -15,20 +15,14 @@ import {
   CinemaStage,
   type StageTelemetry,
 } from "@/components/stage/CinemaStage";
-import { ActsOneTwo, choreographActsOneTwo } from "@/components/stage/ActsOneTwo";
-import { ActThree, choreographActThree } from "@/components/stage/ActThree";
-import { ActFour, choreographActFour } from "@/components/stage/ActFour";
 
-const AUTOPLAY_PX_PER_SECOND = 110;
+const AUTOPLAY_PX_PER_SECOND = 104;
 
 export function Experience() {
   const [showPreloader, setShowPreloader] = useState(true);
   const [isEntered, setIsEntered] = useState(false);
 
-  const [actIndex, setActIndex] = useState(0);
-  const [sceneNumber, setSceneNumber] = useState(SCENES[0].number);
   const [isLightPolarity, setIsLightPolarity] = useState(false);
-  const [isIntertitle, setIsIntertitle] = useState(false);
   const [isEpilogueActive, setIsEpilogueActive] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
@@ -37,19 +31,16 @@ export function Experience() {
   const progressBarRef = useRef<HTMLDivElement>(null);
   const autoPlayRef = useRef(false);
   const atmosphereRef = useRef<AtmosphereState>({
-    mode: SCENES[0].atmosphere,
-    intensity: SCENES[0].atmosphereIntensity,
+    mode: VIDEO_SCENES[0].atmosphere,
   });
 
-  // Subscribe to mute status from audioEngine
   useEffect(() => {
-    const unsub = audioEngine.subscribe((snap) => {
+    return audioEngine.subscribe((snap) => {
       setIsMuted(snap.isMuted);
     });
-    return unsub;
   }, []);
 
-  // Lock body scroll while Preloader is mounted
+  // Lock scroll while opening screen is active
   useEffect(() => {
     if (showPreloader) {
       document.body.style.overflow = "hidden";
@@ -73,10 +64,9 @@ export function Experience() {
   }, []);
 
   const handleEnter = useCallback(() => {
-    // Synchronous audio gesture unlock + Track 1 start with 0.5s fade-in
+    // Synchronous AudioContext resume + Track 1 start inside user gesture
     audioEngine.startOnUserGesture();
 
-    // Hard reset scroll to absolute 0%
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
     }
@@ -91,11 +81,8 @@ export function Experience() {
   }, []);
 
   const handleTelemetryChange = useCallback((t: StageTelemetry) => {
-    setActIndex(t.actIndex);
-    setSceneNumber(t.scene.number);
     setIsLightPolarity(t.isLightPolarity);
-    setIsIntertitle(t.isIntertitle);
-    setIsEpilogueActive(t.scene.id === "scene-11" && !t.isIntertitle);
+    setIsEpilogueActive(t.isEpilogueActive);
   }, []);
 
   const handleRestart = useCallback(() => {
@@ -120,7 +107,7 @@ export function Experience() {
     });
   }, []);
 
-  // Slow cinematic Auto-Play loop that yields immediately on user input
+  // Slow cinema auto-scroll that yields immediately on any user input
   useEffect(() => {
     if (!isAutoPlaying) return;
 
@@ -142,8 +129,10 @@ export function Experience() {
           stopAutoPlay();
           return;
         }
-        const next = Math.min(maxScroll, current + AUTOPLAY_PX_PER_SECOND * dt);
-        lenis.scrollTo(next, { immediate: true });
+        lenis.scrollTo(
+          Math.min(maxScroll, current + AUTOPLAY_PX_PER_SECOND * dt),
+          { immediate: true }
+        );
       }
 
       rafId = window.requestAnimationFrame(step);
@@ -184,39 +173,27 @@ export function Experience() {
     };
   }, [isAutoPlaying, stopAutoPlay]);
 
-  const choreographers = useMemo(
-    () => [choreographActsOneTwo, choreographActThree, choreographActFour],
-    []
-  );
-
   return (
     <main className="relative min-h-screen w-full bg-black">
       <CinemaStage
         isEntered={isEntered}
+        isEpilogueActive={isEpilogueActive}
         atmosphereRef={atmosphereRef}
         progressBarRef={progressBarRef}
         lenisRef={lenisRef}
         onTelemetryChange={handleTelemetryChange}
         onRestart={handleRestart}
-        choreographers={choreographers}
-      >
-        <ActsOneTwo />
-        <ActThree />
-        <ActFour isEpilogueActive={isEpilogueActive} />
-      </CinemaStage>
+      />
 
-      {/* Multi-act atmospheric particles — always active */}
+      {/* Restrained atmospheric particles — never covering faces */}
       <AtmosphericCanvas atmosphereRef={atmosphereRef} />
 
-      {/* 35mm film grain & Scene 06 crimson pain vignette */}
+      {/* Subtle 35mm monochrome grain */}
       <FilmGrainOverlay />
 
-      {/* Minimal brutalist HUD & 1px bass-reactive seismograph */}
+      {/* Nearly invisible top-right icon controls + 1px progress thread */}
       <MinimalHud
         visible={isEntered}
-        actIndex={actIndex}
-        sceneNumber={sceneNumber}
-        isIntertitle={isIntertitle}
         isLightPolarity={isLightPolarity}
         isMuted={isMuted}
         isAutoPlaying={isAutoPlaying}
@@ -225,7 +202,7 @@ export function Experience() {
         onToggleAutoPlay={handleToggleAutoPlay}
       />
 
-      {/* Signature Brand of Sacrifice Preloader */}
+      {/* Organic hooded-rain opening screen */}
       {showPreloader && (
         <Preloader
           onEnter={handleEnter}

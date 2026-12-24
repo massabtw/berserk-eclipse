@@ -1,123 +1,118 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   getActForProgress,
   getSceneForProgress,
-  type SceneDefinition,
+  RUPTURE_SACRIFICE,
+  VIDEO_SCENES,
 } from "@/lib/acts";
 import { audioEngine } from "@/lib/audioEngine";
 import type { AtmosphereState } from "@/components/fx/AtmosphericCanvas";
+import { VideoScene } from "./VideoScene";
 
 gsap.registerPlugin(ScrollTrigger);
 
 export interface StageTelemetry {
-  progress: number;
-  actIndex: number;
-  scene: SceneDefinition;
-  isIntertitle: boolean;
   isLightPolarity: boolean;
+  isEpilogueActive: boolean;
 }
-
-export type StageChoreographer = (
-  tl: gsap.core.Timeline,
-  root: HTMLElement
-) => void;
 
 interface CinemaStageProps {
   isEntered: boolean;
+  isEpilogueActive: boolean;
   atmosphereRef: React.MutableRefObject<AtmosphereState>;
   progressBarRef: React.RefObject<HTMLDivElement | null>;
   lenisRef: React.MutableRefObject<Lenis | null>;
   onTelemetryChange: (telemetry: StageTelemetry) => void;
   onRestart: () => void;
-  choreographers?: StageChoreographer[];
-  children?: React.ReactNode;
-}
-
-/** Pure #000000 <-> pure #FFFFFF polarity blend */
-function lerpBW(t: number): string {
-  const c = Math.max(0, Math.min(1, t));
-  const v = Math.round(255 * c);
-  return `rgb(${v}, ${v}, ${v})`;
 }
 
 export function CinemaStage({
   isEntered,
+  isEpilogueActive,
   atmosphereRef,
   progressBarRef,
   lenisRef,
   onTelemetryChange,
   onRestart,
-  choreographers = [],
-  children,
 }: CinemaStageProps) {
   const scrollTrackRef = useRef<HTMLDivElement>(null);
   const stageRootRef = useRef<HTMLDivElement>(null);
   const parallaxRef = useRef<HTMLDivElement>(null);
-  const bgLayerRef = useRef<HTMLDivElement>(null);
+  const videoMapRef = useRef(new Map<string, HTMLVideoElement>());
 
   const lastActRef = useRef(-1);
-  const lastSceneIdRef = useRef("");
-  const lastPolarityRef = useRef(false);
-  const lastIntertitleRef = useRef(false);
+  const lastLightRef = useRef(false);
+  const lastEpilogueRef = useRef(false);
 
-  // Smooth audio-reactive --bass-energy CSS custom property loop (zero React re-renders)
-  useEffect(() => {
-    let rafId = 0;
-    let smooth = 0;
+  const registerVideo = useCallback(
+    (id: string, el: HTMLVideoElement | null) => {
+      if (el) {
+        videoMapRef.current.set(id, el);
+        const def = VIDEO_SCENES.find((s) => s.id === id);
+        if (def) el.playbackRate = def.playbackRate;
+      } else {
+        videoMapRef.current.delete(id);
+      }
+    },
+    []
+  );
 
-    const tick = () => {
-      const raw = audioEngine.getBassEnergy();
-      smooth = smooth * 0.86 + raw * 0.14;
-      document.documentElement.style.setProperty(
-        "--bass-energy",
-        smooth.toFixed(4)
-      );
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      document.documentElement.style.setProperty("--bass-energy", "0");
-    };
+  // Play only visible video layers, pause hidden ones for rock-solid 60fps
+  const syncVideoPlayback = useCallback((progress: number) => {
+    const buffer = 0.018;
+    for (const scene of VIDEO_SCENES) {
+      const vid = videoMapRef.current.get(scene.id);
+      if (!vid) continue;
+      const isNear =
+        progress >= scene.scrollStart - buffer &&
+        progress <= scene.scrollEnd + buffer;
+      if (isNear) {
+        if (vid.playbackRate !== scene.playbackRate) {
+          vid.playbackRate = scene.playbackRate;
+        }
+        if (vid.paused) {
+          void vid.play().catch(() => {});
+        }
+      } else if (!vid.paused) {
+        vid.pause();
+      }
+    }
   }, []);
 
-  // Dramatic cinematic slit opening on Scene 01 once Preloader starts dismissing
+  // Horizontal slit aperture opening on Scene 01 when Preloader fades out
   useEffect(() => {
     if (!isEntered || !stageRootRef.current) return;
-    const s1 = stageRootRef.current.querySelector<HTMLElement>(
+    syncVideoPlayback(0);
+
+    const s1Media = stageRootRef.current.querySelector<HTMLElement>(
       '[data-scene="scene-01"] [data-media-inner]'
     );
-    if (s1) {
+    if (s1Media) {
       gsap.fromTo(
-        s1,
-        {
-          clipPath: "inset(46% 0% 46% 0%)",
-          scale: 1.08,
-        },
+        s1Media,
+        { clipPath: "inset(46% 0% 46% 0%)", scale: 1.06 },
         {
           clipPath: "inset(0% 0% 0% 0%)",
           scale: 1.0,
-          duration: 1.45,
+          duration: 1.4,
           ease: "power3.out",
           clearProps: "clipPath",
         }
       );
     }
-  }, [isEntered]);
+  }, [isEntered, syncVideoPlayback]);
 
-  // Lenis + Master 3600vh ScrollTrigger + Mouse Parallax
+  // Lenis + Master 3400vh ScrollTrigger + subtle mouse parallax
   useEffect(() => {
     const track = scrollTrackRef.current;
     const stageRoot = stageRootRef.current;
     const parallaxEl = parallaxRef.current;
-    const bgLayer = bgLayerRef.current;
-    if (!track || !stageRoot || !parallaxEl || !bgLayer) return;
+    if (!track || !stageRoot || !parallaxEl) return;
 
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
@@ -125,8 +120,8 @@ export function CinemaStage({
     window.scrollTo(0, 0);
 
     const lenis = new Lenis({
-      wheelMultiplier: 0.7,
-      lerp: 0.06,
+      wheelMultiplier: 0.72,
+      lerp: 0.065,
       smoothWheel: true,
     });
     lenisRef.current = lenis;
@@ -140,32 +135,34 @@ export function CinemaStage({
     gsap.ticker.add(tickerFn);
     gsap.ticker.lagSmoothing(0);
 
-    // Subtle mouse parallax — ALWAYS active
+    // Subtle organic camera parallax — always active
     const xTo = gsap.quickTo(parallaxEl, "x", {
-      duration: 0.9,
+      duration: 1.0,
       ease: "power3.out",
     });
     const yTo = gsap.quickTo(parallaxEl, "y", {
-      duration: 0.9,
+      duration: 1.0,
       ease: "power3.out",
     });
 
     const handleMouseMove = (e: MouseEvent) => {
       const nx = (e.clientX / window.innerWidth - 0.5) * 2;
       const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-      xTo(nx * -10);
-      yTo(ny * -7);
+      xTo(nx * -8);
+      yTo(ny * -5);
     };
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
 
     const ctx = gsap.context(() => {
+      const q = (sel: string) => stageRoot.querySelector<HTMLElement>(sel);
+
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
           trigger: track,
           start: "top top",
           end: "bottom bottom",
-          scrub: 1.3,
+          scrub: 1.35,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
             const p = Math.max(0, Math.min(1, self.progress));
@@ -174,99 +171,172 @@ export function CinemaStage({
               progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
             }
 
-            const activeScene = getSceneForProgress(p);
+            syncVideoPlayback(p);
+
             const activeAct = getActForProgress(p);
-            const isIntertitle =
-              (p >= 0.274 && p < 0.326) || (p >= 0.6 && p < 0.638);
+            const activeScene = getSceneForProgress(p);
 
-            // Polarity flip: SHARP cut into PURE #FFFFFF at 0.894 for Scene 10,
-            // slow nocturnal dissolve back to PURE #000000 across 0.946 -> 0.968 for Scene 11
-            let polarity = 0;
-            if (p >= 0.892 && p < 0.896) {
-              polarity = (p - 0.892) / 0.004;
-            } else if (p >= 0.896 && p <= 0.946) {
-              polarity = 1;
-            } else if (p > 0.946 && p <= 0.968) {
-              polarity = 1 - (p - 0.946) / 0.022;
-            }
-            bgLayer.style.backgroundColor = lerpBW(polarity);
-            const isLight = polarity > 0.5;
-
-            // Film grain opacity
             document.documentElement.style.setProperty(
               "--grain-opacity",
-              activeScene.grainOpacity.toFixed(3)
+              activeScene ? activeScene.grainOpacity.toFixed(3) : "0.045"
             );
 
-            // Scene 04 Eclipse bass-reactive crimson halo (0.326..0.412)
-            let eclipseHalo = 0;
-            if (p >= 0.326 && p <= 0.412) {
-              const local = (p - 0.326) / 0.086;
-              eclipseHalo = Math.sin(local * Math.PI);
-            }
-            document.documentElement.style.setProperty(
-              "--eclipse-halo",
-              eclipseHalo.toFixed(3)
-            );
-
-            // Scene 06 blood vignette pulsing with bass (0.510..0.598)
-            let crimsonPulse = 0;
-            if (p >= 0.51 && p <= 0.598) {
-              const local = (p - 0.51) / 0.088;
-              crimsonPulse = Math.sin(local * Math.PI);
-            }
-            document.documentElement.style.setProperty(
-              "--crimson-pulse",
-              crimsonPulse.toFixed(3)
-            );
-
-            // Particle atmosphere state
             atmosphereRef.current = {
-              mode: isIntertitle ? "crimson-ash" : activeScene.atmosphere,
-              intensity: isIntertitle ? 0.6 : activeScene.atmosphereIntensity,
+              mode: activeScene ? activeScene.atmosphere : "none",
             };
 
-            // Audio crossfade at exact act boundaries
             if (activeAct !== lastActRef.current) {
               lastActRef.current = activeAct;
               audioEngine.switchToAct(activeAct);
             }
 
+            const isLight = Boolean(activeScene?.isLightPolarity);
+            const isEpilogue = activeScene?.id === "scene-10";
             if (
-              activeScene.id !== lastSceneIdRef.current ||
-              isLight !== lastPolarityRef.current ||
-              isIntertitle !== lastIntertitleRef.current
+              isLight !== lastLightRef.current ||
+              isEpilogue !== lastEpilogueRef.current
             ) {
-              lastSceneIdRef.current = activeScene.id;
-              lastPolarityRef.current = isLight;
-              lastIntertitleRef.current = isIntertitle;
+              lastLightRef.current = isLight;
+              lastEpilogueRef.current = isEpilogue;
               onTelemetryChange({
-                progress: p,
-                actIndex: activeAct,
-                scene: activeScene,
-                isIntertitle,
                 isLightPolarity: isLight,
+                isEpilogueActive: isEpilogue,
               });
             }
           },
         },
       });
 
-      // Normalize total timeline strictly to 1.0
+      // Strictly normalize master timeline length to 1.0
       tl.set({}, {}, 1.0);
 
-      for (const build of choreographers) {
-        build(tl, stageRoot);
-      }
+      // Build clean, non-overlapping cinema choreography for all 10 videos
+      VIDEO_SCENES.forEach((scene, idx) => {
+        const el = q(`[data-scene="${scene.id}"]`);
+        const media = q(`[data-scene="${scene.id}"] [data-media-inner]`);
+        const copy = q(`[data-copy="${scene.id}"]`);
+        if (!el || !media) return;
 
-      const imgs = stageRoot.querySelectorAll("img");
-      imgs.forEach((img) => {
-        if (!img.complete) {
-          img.addEventListener("load", () => ScrollTrigger.refresh(), {
-            once: true,
-          });
+        const dur = scene.scrollEnd - scene.scrollStart;
+        const fadeIn = Math.min(0.014, dur * 0.16);
+        const fadeOut = Math.min(0.012, dur * 0.14);
+
+        // Scene entry
+        if (idx === 0) {
+          // Scene 01 is already visible at frame 0 (slit animation plays on enter)
+          tl.set(el, { opacity: 1 }, 0);
+        } else if (scene.entryStyle === "slash") {
+          // Clean diagonal blade cut introducing Act III (My Brother)
+          tl.set(el, { opacity: 1 }, scene.scrollStart);
+          tl.fromTo(
+            el,
+            { clipPath: "polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)" },
+            {
+              clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
+              duration: 0.018,
+              ease: "power3.out",
+            },
+            scene.scrollStart
+          );
+        } else if (scene.entryStyle === "cut") {
+          // Clean hard emotional cut (04 Eclipse & 09 White Silence)
+          tl.fromTo(
+            el,
+            { opacity: 0 },
+            { opacity: 1, duration: 0.004, ease: "none" },
+            scene.scrollStart
+          );
+        } else if (scene.entryStyle === "heavy") {
+          // Subtle heavy armor weight without exaggerated shake
+          tl.fromTo(
+            el,
+            { opacity: 0 },
+            { opacity: 1, duration: 0.008, ease: "power2.out" },
+            scene.scrollStart
+          );
+          tl.fromTo(
+            media,
+            { scale: 1.07, y: 12 },
+            { scale: 1.0, y: 0, duration: 0.026, ease: "power3.out" },
+            scene.scrollStart
+          );
+        } else {
+          tl.fromTo(
+            el,
+            { opacity: 0 },
+            { opacity: 1, duration: fadeIn, ease: "power2.out" },
+            scene.scrollStart
+          );
+        }
+
+        // Subtitle timing
+        if (copy) {
+          if (idx === 0) {
+            tl.to(
+              copy,
+              { opacity: 0, y: -10, duration: 0.014, ease: "power2.in" },
+              scene.scrollEnd - 0.02
+            );
+          } else if (idx === VIDEO_SCENES.length - 1) {
+            tl.fromTo(
+              copy,
+              { opacity: 0, y: 12 },
+              { opacity: 1, y: 0, duration: 0.022, ease: "power2.out" },
+              scene.scrollStart + 0.018
+            );
+          } else {
+            tl.fromTo(
+              copy,
+              { opacity: 0, y: 10 },
+              { opacity: 1, y: 0, duration: 0.014, ease: "power2.out" },
+              scene.scrollStart + 0.012
+            );
+            tl.to(
+              copy,
+              { opacity: 0, duration: 0.01, ease: "power2.in" },
+              scene.scrollEnd - 0.016
+            );
+          }
+        }
+
+        // Scene exit (keep final epilogue open at 100%)
+        if (idx < VIDEO_SCENES.length - 1) {
+          const hardOut =
+            scene.id === "scene-03" || scene.id === "scene-08";
+          tl.to(
+            el,
+            {
+              opacity: 0,
+              duration: hardOut ? 0.004 : fadeOut,
+              ease: hardOut ? "none" : "power2.inOut",
+            },
+            scene.scrollEnd - (hardOut ? 0.004 : fadeOut)
+          );
         }
       });
+
+      // Silence rupture intertitle: "EU SACRIFICO." (0.275 -> 0.328)
+      const sacEl = q('[data-scene="intertitle-sacrifice"]');
+      const sacCopy = q('[data-copy="intertitle-sacrifice"]');
+      if (sacEl && sacCopy) {
+        tl.fromTo(
+          sacEl,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.008, ease: "power2.out" },
+          RUPTURE_SACRIFICE.start
+        );
+        tl.fromTo(
+          sacCopy,
+          { opacity: 0, scale: 0.96 },
+          { opacity: 1, scale: 1.03, duration: 0.044, ease: "power1.out" },
+          RUPTURE_SACRIFICE.start + 0.002
+        );
+        tl.to(
+          sacEl,
+          { opacity: 0, duration: 0.004, ease: "none" },
+          RUPTURE_SACRIFICE.end - 0.004
+        );
+      }
     }, stageRoot);
 
     return () => {
@@ -275,10 +345,8 @@ export function CinemaStage({
       ctx.revert();
       lenis.destroy();
       lenisRef.current = null;
-      document.documentElement.style.setProperty("--crimson-pulse", "0");
-      document.documentElement.style.setProperty("--eclipse-halo", "0");
     };
-  }, [atmosphereRef, choreographers, lenisRef, onTelemetryChange, progressBarRef]);
+  }, [atmosphereRef, lenisRef, onTelemetryChange, progressBarRef, syncVideoPlayback]);
 
   useEffect(() => {
     const handler = () => onRestart();
@@ -288,24 +356,45 @@ export function CinemaStage({
 
   return (
     <div className="relative w-full">
-      {/* 3600vh invisible scroll choreography track */}
+      {/* 3400vh invisible scroll choreography track */}
       <div
         ref={scrollTrackRef}
-        className="relative h-[3600vh] w-full"
+        className="relative h-[3400vh] w-full"
         aria-hidden="true"
       />
 
-      {/* Fixed full-viewport exhibition stage — pure #000000 base */}
-      <div
-        ref={bgLayerRef}
-        className="fixed inset-0 z-10 overflow-hidden bg-black"
-      >
+      {/* Fixed fullscreen 16:9 cinema stage */}
+      <div className="fixed inset-0 z-10 overflow-hidden bg-black">
         <div
           ref={parallaxRef}
-          className="relative h-[calc(100%+20px)] w-[calc(100%+20px)] -translate-x-[10px] -translate-y-[10px] will-change-transform"
+          className="relative h-[calc(100%+16px)] w-[calc(100%+16px)] -translate-x-[8px] -translate-y-[8px] will-change-transform"
         >
           <div ref={stageRootRef} className="relative h-full w-full">
-            {children}
+            {VIDEO_SCENES.map((scene, index) => (
+              <VideoScene
+                key={scene.id}
+                scene={scene}
+                initiallyVisible={index === 0}
+                isEpilogue={scene.id === "scene-10"}
+                isEpilogueActive={isEpilogueActive}
+                registerVideo={registerVideo}
+              />
+            ))}
+
+            {/* Silence Rupture Card between Act I and Act II */}
+            <section
+              data-scene="intertitle-sacrifice"
+              aria-label="Eu sacrifico"
+              className="pointer-events-none fixed inset-0 flex items-center justify-center bg-black px-6 opacity-0"
+            >
+              <h2
+                data-copy="intertitle-sacrifice"
+                className="font-display text-center font-normal text-[#B81818] tracking-[0.28em] pl-[0.28em] will-change-transform"
+                style={{ fontSize: "clamp(2.2rem, 5.5vw, 5rem)" }}
+              >
+                {RUPTURE_SACRIFICE.text}
+              </h2>
+            </section>
           </div>
         </div>
       </div>

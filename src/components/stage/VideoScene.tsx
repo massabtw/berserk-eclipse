@@ -1,0 +1,101 @@
+"use client";
+
+import React from "react";
+import type { VideoSceneDefinition } from "@/lib/acts";
+
+interface VideoSceneProps {
+  scene: VideoSceneDefinition;
+  initiallyVisible?: boolean;
+  isEpilogue?: boolean;
+  isEpilogueActive?: boolean;
+  registerVideo: (id: string, el: HTMLVideoElement | null) => void;
+}
+
+/**
+ * Fullscreen 100vw x 100vh 16:9 manga animation video layer with unified cinema subtitles.
+ */
+export function VideoScene({
+  scene,
+  initiallyVisible = false,
+  isEpilogue = false,
+  isEpilogueActive = false,
+  registerVideo,
+}: VideoSceneProps) {
+  const isLight = Boolean(scene.isLightPolarity);
+
+  const handleLoadedMetadata = (e: React.SyntheticEvent<HTMLVideoElement>) => {
+    e.currentTarget.playbackRate = scene.playbackRate;
+  };
+
+  const handleRestart = () => {
+    window.dispatchEvent(new CustomEvent("berserk:restart"));
+  };
+
+  return (
+    <section
+      data-scene={scene.id}
+      aria-label={scene.label}
+      className={`fixed inset-0 overflow-hidden ${
+        isLight ? "bg-white" : "bg-black"
+      } ${initiallyVisible ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+    >
+      <div
+        data-media-inner
+        className="relative h-full w-full will-change-transform"
+      >
+        <video
+          ref={(el) => registerVideo(scene.id, el)}
+          src={scene.src}
+          muted
+          loop
+          playsInline
+          preload={initiallyVisible || scene.id === "scene-02" ? "auto" : "metadata"}
+          onLoadedMetadata={handleLoadedMetadata}
+          className="h-full w-full object-cover select-none"
+        />
+      </div>
+
+      {/* Unified bottom cinema subtitle gradient + centered serif italic line */}
+      {scene.subtitle && (
+        <div
+          data-copy={scene.id}
+          className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pt-28 pb-12 text-center ${
+            initiallyVisible ? "opacity-100" : "opacity-0"
+          } ${
+            isLight
+              ? "bg-gradient-to-t from-white/75 via-white/30 to-transparent"
+              : "bg-gradient-to-t from-black/85 via-black/35 to-transparent"
+          }`}
+        >
+          <p
+            className={`max-w-2xl font-serif text-lg italic leading-relaxed tracking-[0.02em] md:text-2xl ${
+              isLight
+                ? "text-[#141414]"
+                : "text-[#EAE6DF] drop-shadow-[0_2px_14px_rgba(0,0,0,0.95)]"
+            }`}
+          >
+            {scene.subtitle}
+          </p>
+
+          {isEpilogue && (
+            <button
+              type="button"
+              onClick={handleRestart}
+              className={`group mt-7 inline-flex flex-col items-center gap-1.5 bg-transparent font-serif text-base italic tracking-[0.16em] text-[#EAE6DF]/75 transition-colors duration-500 hover:text-[#EAE6DF] focus:outline-none md:text-lg ${
+                isEpilogueActive
+                  ? "pointer-events-auto cursor-pointer"
+                  : "pointer-events-none"
+              }`}
+            >
+              <span>Recomeçar</span>
+              <span
+                aria-hidden="true"
+                className="h-px w-0 bg-[#EAE6DF]/70 transition-all duration-500 group-hover:w-full"
+              />
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
